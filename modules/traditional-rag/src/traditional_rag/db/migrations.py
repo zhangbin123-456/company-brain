@@ -14,17 +14,58 @@ def migrate_database() -> None:
                   id TEXT PRIMARY KEY,
                   name TEXT NOT NULL,
                   description TEXT NOT NULL DEFAULT '',
-                  kind TEXT NOT NULL CHECK (kind IN ('private', 'public')),
+                  kind TEXT NOT NULL CHECK (kind IN ('private', 'public', 'team')),
                   owner_user_id TEXT,
+                  team_id TEXT,
                   created_by TEXT NOT NULL,
                   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
                   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
                   archived_at TIMESTAMPTZ,
                   CHECK (
-                    (kind = 'private' AND owner_user_id IS NOT NULL)
+                    (kind = 'private' AND owner_user_id IS NOT NULL AND team_id IS NULL)
                     OR
-                    (kind = 'public' AND owner_user_id IS NULL)
+                    (kind = 'public' AND owner_user_id IS NULL AND team_id IS NULL)
+                    OR
+                    (kind = 'team' AND owner_user_id IS NULL AND team_id IS NOT NULL)
                   )
+                );
+                """
+            )
+            cursor.execute(
+                """
+                ALTER TABLE traditional_sources
+                ADD COLUMN IF NOT EXISTS team_id TEXT;
+                """
+            )
+            cursor.execute(
+                """
+                ALTER TABLE traditional_sources
+                DROP CONSTRAINT IF EXISTS traditional_sources_kind_check;
+                """
+            )
+            cursor.execute(
+                """
+                ALTER TABLE traditional_sources
+                ADD CONSTRAINT traditional_sources_kind_check
+                CHECK (kind IN ('private', 'public', 'team'));
+                """
+            )
+            cursor.execute(
+                """
+                ALTER TABLE traditional_sources
+                DROP CONSTRAINT IF EXISTS traditional_sources_check;
+                """
+            )
+            cursor.execute(
+                """
+                ALTER TABLE traditional_sources
+                ADD CONSTRAINT traditional_sources_check
+                CHECK (
+                  (kind = 'private' AND owner_user_id IS NOT NULL AND team_id IS NULL)
+                  OR
+                  (kind = 'public' AND owner_user_id IS NULL AND team_id IS NULL)
+                  OR
+                  (kind = 'team' AND owner_user_id IS NULL AND team_id IS NOT NULL)
                 );
                 """
             )

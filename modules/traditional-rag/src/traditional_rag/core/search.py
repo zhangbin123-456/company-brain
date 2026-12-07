@@ -45,12 +45,12 @@ def normalize_file_types(value: object) -> list[str] | None:
 
 
 def build_scope_filters(user: UserContext, input_data: dict[str, Any]) -> tuple[str, list[object]]:
-    values: list[object] = [user.is_admin, user.user_id]
+    values: list[object] = [user.is_admin, user.user_id, list(user.team_ids)]
     filters = [
         "d.archived_at IS NULL",
         "s.archived_at IS NULL",
         "d.status = 'ready'",
-        "(%s = true OR s.kind = 'public' OR s.owner_user_id = %s)",
+        "(%s = true OR s.kind = 'public' OR s.owner_user_id = %s OR (s.kind = 'team' AND s.team_id = ANY(%s)))",
     ]
     source_id = normalize_filter(input_data.get("source_id"), "source_id")
     document_id = normalize_filter(input_data.get("document_id"), "document_id")

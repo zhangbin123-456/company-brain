@@ -317,9 +317,9 @@ def _build_scope(user: UserContext, input_data: dict[str, Any]) -> tuple[str, li
         "d.archived_at IS NULL",
         "s.archived_at IS NULL",
         "d.status = 'ready'",
-        "(%s = true OR s.kind = 'public' OR s.owner_user_id = %s)",
+        "(%s = true OR s.kind = 'public' OR s.owner_user_id = %s OR (s.kind = 'team' AND s.team_id = ANY(%s)))",
     ]
-    values: list[object] = [user.is_admin, user.user_id]
+    values: list[object] = [user.is_admin, user.user_id, list(user.team_ids)]
     for key, column in (("source_id", "sr.source_id"), ("document_id", "sr.document_id"), ("table_id", "sr.table_id")):
         value = _normalize_optional_string(input_data.get(key), key)
         if value:

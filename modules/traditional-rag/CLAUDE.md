@@ -78,12 +78,15 @@ Traditional RAG 使用 `TRADITIONAL_RAG_DATABASE_URL` 指向独立 PostgreSQL da
 
 ## 权限模型
 
-Source 分为 `private` 和 `public`：
+Source 分为 `private`、`team` 和 `public`：
 
 - private source 只有 owner 和管理员可读；owner 和管理员可管理。
+- team source（`team_id` 非空）只有该团队成员和管理员可读；仅管理员可管理。团队来源：平台层以管理员身份调用 `create_team_source`（幂等，id 固定为 `team-<team_id>`）。
 - public source 所有用户可读；只有管理员可创建和管理。
 - 文档、chunks、tables、jobs 都通过所属 source 做权限过滤。
 - 普通用户读取 sources 时，如果还没有 private source，会自动创建默认 `user/<username>` source。
+
+用户团队通过契约传递：HTTP `x-ff-team-ids` header（逗号分隔）；MCP 环境变量 `FF_TEAM_IDS`。
 
 权限过滤必须在 core 查询或服务边界完成，不能依赖前端隐藏入口。
 

@@ -29,6 +29,7 @@ async def require_internal_user(
     x_ff_user_id: str | None = Header(default=None),
     x_ff_username: str | None = Header(default=None),
     x_ff_is_admin: str | None = Header(default=None),
+    x_ff_team_ids: str | None = Header(default=None),
 ) -> UserContext:
     settings = get_settings()
     if not settings.internal_token:
@@ -39,8 +40,10 @@ async def require_internal_user(
         raise HTTPException(status_code=401, detail="invalid internal token")
     if not x_ff_user_id or not x_ff_username:
         raise HTTPException(status_code=401, detail="missing user context headers")
+    team_ids = tuple(part.strip() for part in (x_ff_team_ids or "").split(",") if part.strip())
     return UserContext(
         user_id=x_ff_user_id,
         username=x_ff_username,
         is_admin=x_ff_is_admin == "true",
+        team_ids=team_ids,
     )

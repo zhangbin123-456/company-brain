@@ -18,6 +18,7 @@ class TraditionalSource:
     description: str
     kind: SourceKind
     owner_user_id: str | None
+    team_id: str | None
     created_by: str
     created_at: object
     updated_at: object
@@ -44,6 +45,7 @@ def map_source(row: dict) -> TraditionalSource:
         description=row["description"],
         kind=row["kind"],
         owner_user_id=row["owner_user_id"],
+        team_id=row.get("team_id"),
         created_by=row["created_by"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],
@@ -58,11 +60,49 @@ def default_private_source_name(username: str) -> str:
 
 
 def can_read_source(user: UserContext, source: TraditionalSource) -> bool:
-    return user.is_admin or source.kind == "public" or source.owner_user_id == user.user_id
+    return (
+        user.is_admin
+        or source.kind == "public"
+        or source.owner_user_id == user.user_id
+        or (source.kind == "team" and source.team_id in user.team_ids)
+    )
 
 
 def can_manage_source(user: UserContext, source: TraditionalSource) -> bool:
     return user.is_admin or (source.kind == "private" and source.owner_user_id == user.user_id)
+
+
+def team_source_id(team_id: str) -> str:
+    return f"team-{team_id}"
+
+
+def create_team_source(team_id: str, team_name: str) -> TraditionalSource:
+    """创建团队 source（幂等：同 team_id 重复调用返回既有 source）。"""
+    source_id = team_source_id(team_id)
+    safe_name = "".join(char if char.isalnum() or char in {"_", ".", "-", "/"} else "-" for char in normalize_source_name(team_name))
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO traditional_sources (id, name, description, kind, owner_user_id, team_id, created_by)
+                VALUES (%s, %s, %s, 'team', NULL, %s, 'system')
+                ON CONFLICT (id) DO NOTHING
+                """,
+                (source_id, f"team/{safe_name}", f"团队知识空间：{team_name}", team_id),
+            )
+            cursor.execute(
+                """
+                SELECT id, name, description, kind, owner_user_id, team_id, created_by, created_at, updated_at, archived_at
+                FROM traditional_sources
+                WHERE id = %s
+                """,
+                (source_id,),
+            )
+            row = cursor.fetchone()
+            if not row:
+                raise TraditionalRagError("创建团队 source 失败", "internal_error")
+        connection.commit()
+        return map_source(row)
 
 
 def assert_can_read_source(user: UserContext, source: TraditionalSource) -> None:

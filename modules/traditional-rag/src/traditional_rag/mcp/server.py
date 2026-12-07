@@ -33,10 +33,12 @@ def resolve_user_context() -> UserContext:
     username = os.getenv("FF_USERNAME", "").strip()
     if not user_id or not username:
         raise McpAuthError("FF_USER_ID and FF_USERNAME are required")
+    team_ids = tuple(part.strip() for part in os.getenv("FF_TEAM_IDS", "").split(",") if part.strip())
     return UserContext(
         user_id=user_id,
         username=username,
         is_admin=os.getenv("FF_IS_ADMIN") == "true",
+        team_ids=team_ids,
     )
 
 
