@@ -16,6 +16,36 @@ export function toPublicUser(user: {
   };
 }
 
+export function toPublicFile(file: {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  mimeType: string | null;
+  visibility: string;
+  teamId: string | null;
+  reviewStatus: string;
+  rejectReason: string | null;
+  uploadedByUserId: string;
+  uploadedByUsername: string;
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  return {
+    id: file.id,
+    name: file.name,
+    size_bytes: file.sizeBytes,
+    mime_type: file.mimeType,
+    visibility: file.visibility,
+    team_id: file.teamId,
+    review_status: file.reviewStatus,
+    reject_reason: file.rejectReason,
+    uploaded_by_user_id: file.uploadedByUserId,
+    uploaded_by_username: file.uploadedByUsername,
+    created_at: file.createdAt,
+    updated_at: file.updatedAt,
+  };
+}
+
 export function toPublicSource(source: {
   id: string;
   name: string;

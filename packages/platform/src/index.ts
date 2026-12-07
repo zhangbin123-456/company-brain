@@ -18,3 +18,6 @@ export type { AnswerOrchestrator } from "./ports/answer-orchestrator";
 export { migratePlatformDatabase } from "./migrations";
 export { getPlatformDatabaseUrl, getPlatformPool, closePlatformPool } from "./db";
 export { loadDbFromPg, saveDbToPg, truncateAllPg } from "./platform-pg-store";
+
+// 求职版文件库：三档上传 + 审核转发。
+export * from "./files";

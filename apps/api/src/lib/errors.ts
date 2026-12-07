@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import { IdentityError } from '@ff/identity';
 import { GatewayError } from '@ff/gateway';
+import { PlatformError } from '@ff/platform';
 
 // 把平台层错误映射为 HTTP 状态码与响应体。
 // 模块领域错误由模块 HTTP 服务自行映射，apps/api 仅透传 gateway 返回的 JSON。
@@ -17,6 +18,18 @@ export function identityErrorResponse(error: IdentityError) {
   return { status, body: { error: error.code, message: error.message } };
 }
 
+export function platformErrorResponse(error: PlatformError) {
+  const status =
+    error.code === 'not_found'
+      ? 404
+      : error.code === 'forbidden'
+        ? 403
+        : error.code === 'module_error'
+          ? 502
+          : 400;
+  return { status, body: { error: error.code, message: error.message } };
+}
+
 export function gatewayErrorResponse(error: GatewayError) {
   return { status: error.status, body: { error: error.code, message: error.message } };
 }
@@ -25,6 +38,10 @@ export function gatewayErrorResponse(error: GatewayError) {
 export function handleError(c: Context, error: unknown, fallbackMessage: string): Response {
   if (error instanceof IdentityError) {
     const response = identityErrorResponse(error);
+    return c.json(response.body, response.status as any);
+  }
+  if (error instanceof PlatformError) {
+    const response = platformErrorResponse(error);
     return c.json(response.body, response.status as any);
   }
   if (error instanceof GatewayError) {

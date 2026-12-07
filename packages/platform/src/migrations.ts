@@ -240,4 +240,33 @@ export async function migratePlatformDatabase(pool: pg.Pool = getPlatformPool())
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id);`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(read);`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications(created_at);`);
+
+  // 15. portfolio_files（求职版文件库：三档权限 + 审核状态真值）
+  // 独立于场景体系的 files 表（JSONB 信封），结构化列承载领域过滤；
+  // 增量迁移，不动现有数据。
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS portfolio_files (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      size_bytes BIGINT NOT NULL DEFAULT 0,
+      mime_type TEXT,
+      visibility TEXT NOT NULL DEFAULT 'private',
+      team_id TEXT,
+      review_status TEXT NOT NULL DEFAULT 'awaiting_review',
+      reject_reason TEXT,
+      uploaded_by_user_id TEXT NOT NULL,
+      uploaded_by_username TEXT NOT NULL,
+      module_document_id TEXT,
+      module_source_id TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      CONSTRAINT portfolio_files_visibility_check
+        CHECK (visibility IN ('private', 'team', 'company')),
+      CONSTRAINT portfolio_files_review_status_check
+        CHECK (review_status IN ('awaiting_review', 'ready', 'rejected'))
+    );
+  `);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_portfolio_files_uploader ON portfolio_files(uploaded_by_user_id);`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_portfolio_files_review_status ON portfolio_files(review_status);`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_portfolio_files_team ON portfolio_files(team_id);`);
 }
