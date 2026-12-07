@@ -12,6 +12,7 @@ from traditional_rag.http.auth import assert_internal_token_valid
 from traditional_rag.http.routes.documents import router as documents_router
 from traditional_rag.http.routes.health import router as health_router
 from traditional_rag.http.routes.internal import router as internal_router
+from traditional_rag.http.routes.review import router as review_router
 from traditional_rag.http.routes.search import router as search_router
 from traditional_rag.http.routes.sources import router as sources_router
 
@@ -25,6 +26,7 @@ def create_app() -> FastAPI:
     app.include_router(internal_router)
     app.include_router(sources_router)
     app.include_router(documents_router)
+    app.include_router(review_router)
     app.include_router(search_router)
 
     @app.on_event("startup")

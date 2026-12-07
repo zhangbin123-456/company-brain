@@ -56,10 +56,11 @@ def migrate_database() -> None:
                   source_id TEXT NOT NULL REFERENCES traditional_sources(id) ON DELETE CASCADE,
                   original_filename TEXT NOT NULL,
                   file_type TEXT NOT NULL CHECK (file_type IN ('pdf', 'docx', 'csv', 'xlsx', 'markdown', 'txt')),
-                  status TEXT NOT NULL DEFAULT 'uploaded' CHECK (status IN ('uploaded', 'processing', 'ready', 'failed', 'archived')),
+                  status TEXT NOT NULL DEFAULT 'uploaded' CHECK (status IN ('uploaded', 'processing', 'awaiting_review', 'ready', 'rejected', 'failed', 'archived')),
                   content_hash TEXT,
                   storage_path TEXT,
                   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+                  review_note TEXT,
                   uploaded_by TEXT NOT NULL,
                   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
                   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -78,6 +79,25 @@ def migrate_database() -> None:
                 ALTER TABLE traditional_documents
                 ADD CONSTRAINT traditional_documents_file_type_check
                 CHECK (file_type IN ('pdf', 'docx', 'csv', 'xlsx', 'markdown', 'txt', 'html', 'json', 'image', 'audio', 'video'));
+                """
+            )
+            cursor.execute(
+                """
+                ALTER TABLE traditional_documents
+                ADD COLUMN IF NOT EXISTS review_note TEXT;
+                """
+            )
+            cursor.execute(
+                """
+                ALTER TABLE traditional_documents
+                DROP CONSTRAINT IF EXISTS traditional_documents_status_check;
+                """
+            )
+            cursor.execute(
+                """
+                ALTER TABLE traditional_documents
+                ADD CONSTRAINT traditional_documents_status_check
+                CHECK (status IN ('uploaded', 'processing', 'awaiting_review', 'ready', 'rejected', 'failed', 'archived'));
                 """
             )
             cursor.execute(

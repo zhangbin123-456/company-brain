@@ -117,6 +117,84 @@ def map_job(row: dict) -> TraditionalJob:
     )
 
 
+_CHILD_TABLES = (
+    "traditional_chunks",
+    "traditional_tables",
+    "traditional_structured_rows",
+    "traditional_jobs",
+)
+
+_REVIEW_RETURNING = """
+    id, source_id, original_filename, file_type, status, content_hash,
+    storage_path, metadata, review_note, uploaded_by, created_at, updated_at, archived_at
+"""
+
+
+def review_document(
+    user: UserContext,
+    document_id: str,
+    action: str,
+    note: str | None = None,
+    target_source_id: str | None = None,
+) -> dict:
+    """管理员审核文档。
+
+    approve：把文档归位到目标 source 并置 ready（同步子表 source_id），可检索。
+    reject：置 rejected 并记录原因，不可检索。
+    仅允许从 awaiting_review 状态流转。
+    """
+    if not user.is_admin:
+        raise TraditionalRagError("仅管理员可审核文档", "forbidden")
+    if action not in ("approve", "reject"):
+        raise TraditionalRagError("action 必须是 approve 或 reject", "invalid_input")
+    if action == "reject" and not (note and note.strip()):
+        raise TraditionalRagError("驳回时必须填写原因", "invalid_input")
+    if action == "approve" and not (target_source_id and target_source_id.strip()):
+        raise TraditionalRagError("审核通过必须指定目标 source", "invalid_input")
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            if action == "approve":
+                cursor.execute(
+                    f"""
+                    UPDATE traditional_documents
+                    SET source_id = %s, status = 'ready', review_note = NULL, updated_at = now()
+                    WHERE id = %s AND status = 'awaiting_review'
+                    RETURNING {_REVIEW_RETURNING}
+                    """,
+                    (target_source_id.strip(), document_id),
+                )
+                row = cursor.fetchone()
+                if not row:
+                    raise TraditionalRagError("文档不存在或不在待审核状态", "not_found")
+                for table in _CHILD_TABLES:
+                    cursor.execute(
+                        f"UPDATE {table} SET source_id = %s WHERE document_id = %s",
+                        (target_source_id.strip(), document_id),
+                    )
+            else:
+                cursor.execute(
+                    f"""
+                    UPDATE traditional_documents
+                    SET status = 'rejected', review_note = %s, updated_at = now()
+                    WHERE id = %s AND status = 'awaiting_review'
+                    RETURNING {_REVIEW_RETURNING}
+                    """,
+                    (note.strip(), document_id),
+                )
+                row = cursor.fetchone()
+                if not row:
+                    raise TraditionalRagError("文档不存在或不在待审核状态", "not_found")
+        connection.commit()
+        return {
+            "id": row["id"],
+            "document_id": row["id"],
+            "source_id": row["source_id"],
+            "status": row["status"],
+            "review_note": row["review_note"],
+        }
+
+
 def safe_original_filename(filename: str) -> str:
     base = PurePath(filename).name.strip()
     if not base:
@@ -159,7 +237,11 @@ def relative_storage_path(source_id: str, document_id: str, filename: str) -> st
 
 
 def _find_active_document_by_hash(source_id: str, content_hash: str) -> TraditionalDocument | None:
-    """同 source 内按 content_hash 查未归档 document(FR-150 幂等判定,per (source, hash))。"""
+    """同 source 内按 content_hash 查未归档 document(FR-150 幂等判定,per (source, hash))。
+
+    驳回/失败状态不参与幂等：重传同内容文件应新建 document 重新进入审核流程，
+    而不是被 rejected 旧记录挡住（Review Focus #2）。
+    """
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
@@ -168,6 +250,7 @@ def _find_active_document_by_hash(source_id: str, content_hash: str) -> Traditio
                        storage_path, metadata, uploaded_by, created_at, updated_at, archived_at
                 FROM traditional_documents
                 WHERE source_id = %s AND content_hash = %s AND archived_at IS NULL
+                  AND status NOT IN ('rejected', 'failed')
                 ORDER BY created_at ASC
                 LIMIT 1
                 """,
@@ -362,7 +445,7 @@ def _mark_non_pdf_ready(job_id: str) -> TraditionalJob | None:
             cursor.execute(
                 """
                 UPDATE traditional_documents
-                SET status = 'ready', updated_at = now()
+                SET status = 'awaiting_review', updated_at = now()
                 WHERE id = %s AND status IN ('uploaded', 'processing')
                 """,
                 (job_row["document_id"],),
@@ -405,7 +488,7 @@ def _mark_text_ready(job_id: str, document: TraditionalDocument, processing_meta
             cursor.execute(
                 """
                 UPDATE traditional_documents
-                SET status = 'ready', metadata = %s::jsonb, updated_at = now()
+                SET status = 'awaiting_review', metadata = %s::jsonb, updated_at = now()
                 WHERE id = %s AND status <> 'archived'
                 """,
                 (json.dumps(next_metadata, ensure_ascii=False), document.id),
@@ -432,7 +515,7 @@ def _mark_pdf_ready(job_id: str, document: TraditionalDocument, mineru_metadata:
             cursor.execute(
                 """
                 UPDATE traditional_documents
-                SET status = 'ready', metadata = %s::jsonb, updated_at = now()
+                SET status = 'awaiting_review', metadata = %s::jsonb, updated_at = now()
                 WHERE id = %s AND status <> 'archived'
                 """,
                 (json.dumps(next_metadata), document.id),
@@ -500,7 +583,7 @@ def _mark_table_ready(job_id: str, document: TraditionalDocument, table_metadata
             cursor.execute(
                 """
                 UPDATE traditional_documents
-                SET status = 'ready', metadata = %s::jsonb, updated_at = now()
+                SET status = 'awaiting_review', metadata = %s::jsonb, updated_at = now()
                 WHERE id = %s AND status <> 'archived'
                 """,
                 (json.dumps(next_metadata, ensure_ascii=False), document.id),

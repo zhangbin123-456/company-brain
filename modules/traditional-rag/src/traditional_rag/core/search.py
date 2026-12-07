@@ -49,6 +49,7 @@ def build_scope_filters(user: UserContext, input_data: dict[str, Any]) -> tuple[
     filters = [
         "d.archived_at IS NULL",
         "s.archived_at IS NULL",
+        "d.status = 'ready'",
         "(%s = true OR s.kind = 'public' OR s.owner_user_id = %s)",
     ]
     source_id = normalize_filter(input_data.get("source_id"), "source_id")

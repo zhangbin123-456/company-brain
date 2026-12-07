@@ -316,6 +316,7 @@ def _build_scope(user: UserContext, input_data: dict[str, Any]) -> tuple[str, li
     filters = [
         "d.archived_at IS NULL",
         "s.archived_at IS NULL",
+        "d.status = 'ready'",
         "(%s = true OR s.kind = 'public' OR s.owner_user_id = %s)",
     ]
     values: list[object] = [user.is_admin, user.user_id]

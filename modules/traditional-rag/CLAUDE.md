@@ -161,7 +161,8 @@ MINERU_TIMEOUT_SECONDS
 ## 实现准则
 
 - 文件类型判断应同时考虑扩展名、内容头和解析器能力。
-- 文档处理状态要可追踪：`uploaded`、`processing`、`ready`、`failed`、`archived`。
+- 文档处理状态要可追踪：`uploaded`、`processing`、`awaiting_review`、`ready`、`rejected`、`failed`、`archived`。
+- `ready` 语义 = 已通过审核、可检索。处理完成先进入 `awaiting_review`，由管理员通过 `review_document` 归位后才可检索；`rejected` 记录驳回原因（`review_note`），不可检索，且不参与同 source 同 content_hash 的幂等去重（允许重传重审）。
 - job 状态和 document 状态要一致，失败时写入结构化 error。
 - 搜索必须同时尊重 source 权限、文档归档状态和 chunk 可见性。
 - 表格查询要限制可执行操作，避免把用户输入变成任意 SQL。
