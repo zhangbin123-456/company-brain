@@ -27,6 +27,7 @@ export function buildPerUserMcpLaunchPlan(input: AgentSessionInput): McpSessionL
       FF_USER_ID: input.user.userId,
       FF_USERNAME: input.user.username,
       FF_IS_ADMIN: String(input.user.isAdmin),
+      FF_TEAM_IDS: input.user.teamIds?.join(',') ?? '',
     },
   };
 }

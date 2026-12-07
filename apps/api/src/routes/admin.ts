@@ -1,0 +1,43 @@
+import { Hono } from 'hono';
+import { IdentityError, listTeams, updateUserTeam } from '@ff/identity';
+import { protectedRoute } from '../lib/route';
+import { handleError } from '../lib/errors';
+import { toPublicUser } from '../lib/serializers';
+
+// 管理端路由：团队列表与团队变更。
+export const adminRouter = new Hono();
+
+// GET /api/teams — 团队公开列表（注册与变更团队下拉使用）。
+adminRouter.get('/teams', async (c) => {
+  try {
+    return c.json({ teams: await listTeams() });
+  } catch (error) {
+    return handleError(c, error, '读取团队列表失败');
+  }
+});
+
+// PUT /api/admin/users/:userId/team — 管理员变更用户团队（替换语义）。
+adminRouter.put(
+  '/admin/users/:userId/team',
+  protectedRoute('变更用户团队失败', async (c, ctx) => {
+    if (!ctx.isAdmin) {
+      return c.json({ error: 'forbidden', message: '仅管理员可变更用户团队' }, 403);
+    }
+    const userId = c.req.param('userId');
+    if (!userId) {
+      throw new IdentityError('userId 路径参数缺失', 'invalid_input');
+    }
+    const body = await c.req.json().catch(() => {
+      throw new IdentityError('请求体必须是有效 JSON', 'invalid_input');
+    });
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new IdentityError('请求体必须是 JSON 对象', 'invalid_input');
+    }
+    const teamId = (body as Record<string, unknown>).teamId;
+    if (typeof teamId !== 'string' || !teamId.trim()) {
+      throw new IdentityError('teamId 必须是字符串', 'invalid_input');
+    }
+    const user = await updateUserTeam(userId, teamId.trim());
+    return c.json({ user: toPublicUser(user) });
+  }),
+);

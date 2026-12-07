@@ -3,7 +3,7 @@ import { getIdentityPool } from './db';
 import { hashPassword, verifyPassword } from './password';
 import { createBearerToken, getSessionExpiry, hashBearerToken } from './tokens';
 
-export { closeIdentityPool, getIdentityPool } from './db';
+export { closeIdentityPool, getIdentityPool, setIdentityPoolForTesting } from './db';
 export { migrateIdentityDatabase } from './migrations';
 
 export type IdentityUser = {
@@ -20,6 +20,16 @@ export type RegistrationTeam = {
   name: string;
 };
 
+export type Team = {
+  id: string;
+  name: string;
+  organizationId: string;
+  active: boolean;
+  registrationEnabled: boolean;
+  isDefault: boolean;
+  sortOrder: number;
+};
+
 export type AuthResult = {
   token: string;
   user: IdentityUser;
@@ -30,6 +40,7 @@ export type IdentityErrorCode =
   | 'username_taken'
   | 'invalid_credentials'
   | 'not_found'
+  | 'team_not_found'
   | 'data_integrity';
 
 export class IdentityError extends Error {
@@ -136,6 +147,27 @@ export async function listRegistrationTeams(): Promise<RegistrationTeam[]> {
     `,
   );
   return result.rows.map((row) => ({ id: row.id, name: row.name }));
+}
+
+export async function listTeams(): Promise<Team[]> {
+  const pool = getIdentityPool();
+  const result = await pool.query(
+    `
+      SELECT id, name, organization_id, active, registration_enabled, is_default, sort_order
+      FROM teams
+      WHERE organization_id = 'org_companybrain'
+      ORDER BY sort_order, id
+    `,
+  );
+  return result.rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    organizationId: row.organization_id,
+    active: row.active,
+    registrationEnabled: row.registration_enabled,
+    isDefault: row.is_default,
+    sortOrder: row.sort_order,
+  }));
 }
 
 export async function createUser(input: {
@@ -247,6 +279,55 @@ export async function createUser(input: {
     if (error?.code === '23505') {
       throw new IdentityError('用户名已存在', 'username_taken');
     }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * 变更用户团队（替换语义，仅管理员操作入口调用）。
+ *
+ * 事务内先删除旧 membership 再插入新 membership；目标团队必须是本组织
+ * active 且可注册的团队（platform-admin 团队除外）。团队行在事务期间
+ * 持 FOR SHARE 锁，防止并发停用。
+ */
+export async function updateUserTeam(userId: string, teamId: string): Promise<IdentityUser> {
+  const pool = getIdentityPool();
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+    const teamResult = await client.query(
+      `
+        SELECT id
+        FROM teams
+        WHERE id = $1
+          AND organization_id = 'org_companybrain'
+          AND active = TRUE
+          AND registration_enabled = TRUE
+          AND id <> 'platform-admin'
+        FOR SHARE
+      `,
+      [teamId],
+    );
+    if (teamResult.rowCount !== 1) {
+      throw new IdentityError('目标团队不存在或不可变更', 'team_not_found');
+    }
+
+    await client.query(
+      'DELETE FROM user_team_memberships WHERE user_id = $1',
+      [userId],
+    );
+    await client.query(
+      'INSERT INTO user_team_memberships (user_id, team_id) VALUES ($1, $2)',
+      [userId, teamId],
+    );
+    const user = await selectAttributedUserById(client, userId);
+    await client.query('COMMIT');
+    return user;
+  } catch (error) {
+    await client.query('ROLLBACK');
     throw error;
   } finally {
     client.release();

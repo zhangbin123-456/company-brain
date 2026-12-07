@@ -98,6 +98,7 @@ function buildInternalHeaders(user: UserContext, contentType?: string): Headers 
     'x-ff-user-id': user.userId,
     'x-ff-username': user.username,
     'x-ff-is-admin': String(user.isAdmin),
+    'x-ff-team-ids': user.teamIds?.join(',') ?? '',
   });
   if (contentType) headers.set('content-type', contentType);
   return headers;

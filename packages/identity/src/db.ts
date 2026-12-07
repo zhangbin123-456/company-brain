@@ -25,3 +25,8 @@ export async function closeIdentityPool(): Promise<void> {
     pool = undefined;
   }
 }
+
+// 测试辅助：注入 fake pool（bun test 不依赖真实 PG 连接）。
+export function setIdentityPoolForTesting(testPool: pg.Pool | undefined): void {
+  pool = testPool;
+}
