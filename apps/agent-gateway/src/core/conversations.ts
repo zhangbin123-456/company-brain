@@ -4,11 +4,11 @@ import type { GlobalChatCitation, GlobalChatContextTrace } from '@ff/platform/pl
 import { getAgentGatewayPool } from '../db';
 import { getAgentPostgresSaver } from '../agent/checkpointer';
 
-export const SUPPORTED_AGENT_MODULES: ModuleId[] = ['nano-brain', 'traditional-rag', 'graph-rag'];
+export const SUPPORTED_AGENT_MODULES: ModuleId[] = ['traditional-rag', 'graph-rag'];
 
 // P36a: 全域会话 profile —— agent-gateway 内部概念，不污染 contracts 的 ModuleId（RAG 模块标识）。
 export type AgentProfile = ModuleId | 'global';
-export const SUPPORTED_AGENT_PROFILES: AgentProfile[] = ['nano-brain', 'traditional-rag', 'graph-rag', 'global'];
+export const SUPPORTED_AGENT_PROFILES: AgentProfile[] = ['traditional-rag', 'graph-rag', 'global'];
 
 export type AgentConversationStatus = 'active' | 'archived';
 export type AgentRunStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
@@ -116,7 +116,7 @@ function normalizeLimit(value: unknown, fallback: number, max: number): number {
 }
 
 function isModuleId(value: string): value is ModuleId {
-  return value === 'nano-brain' || value === 'traditional-rag' || value === 'graph-rag';
+  return value === 'traditional-rag' || value === 'graph-rag';
 }
 
 function isAgentProfile(value: string): value is AgentProfile {

@@ -188,7 +188,6 @@ export function createAgentGatewayHttpApp(options: { streamDependencies?: AgentS
         bearerToken: auth.bearerToken,
         conversationId: c.req.param('conversationId'),
         message: body.message,
-        mode: body.mode === 'admin_review' ? 'admin_review' : 'default',
         requestId,
         // P36d 阶段1a（阶段0.5 §2.2）：web relay（阶段1b）把前端生成的 idempotency key 设进
         // x-request-id 转发；同一个头身兼「审计 requestId」与「幂等去重键」两用。这里做宽松预筛

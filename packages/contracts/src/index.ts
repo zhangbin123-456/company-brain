@@ -8,7 +8,7 @@ export type UserContext = {
   teamIds?: string[];
 };
 
-export type ModuleId = 'nano-brain' | 'traditional-rag' | 'graph-rag';
+export type ModuleId = 'traditional-rag' | 'graph-rag';
 
 export type HealthResponse = {
   status: 'ok' | 'error';

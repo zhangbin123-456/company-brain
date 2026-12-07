@@ -5,7 +5,7 @@ export const agentContextSchema = z.object({
   userId: z.string().min(1),
   username: z.string().min(1),
   isAdmin: z.boolean(),
-  activeModule: z.enum(['nano-brain', 'traditional-rag', 'graph-rag', 'global']),
+  activeModule: z.enum(['traditional-rag', 'graph-rag', 'global']),
   conversationId: z.string().min(1),
   runId: z.string().min(1),
   requestId: z.string().optional(),

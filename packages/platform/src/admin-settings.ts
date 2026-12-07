@@ -71,19 +71,16 @@ type BuildAdminIntegrationSettingsInput = {
 };
 
 const moduleHttpUrlEnv: Record<ModuleId, string> = {
-  "nano-brain": "NANO_BRAIN_HTTP_URL",
   "traditional-rag": "TRADITIONAL_RAG_HTTP_URL",
   "graph-rag": "GRAPH_RAG_HTTP_URL"
 };
 
 const moduleDefaultHttpUrl: Record<ModuleId, string> = {
-  "nano-brain": "http://127.0.0.1:8100",
   "traditional-rag": "http://127.0.0.1:8101",
   "graph-rag": "http://127.0.0.1:8102"
 };
 
 const moduleLabels: Record<ModuleId, string> = {
-  "nano-brain": "知识百科服务",
   "traditional-rag": "文档证据服务",
   "graph-rag": "关系图谱服务"
 };
@@ -148,7 +145,6 @@ export function buildAdminIntegrationSettings(input: BuildAdminIntegrationSettin
     databaseStatus("postgres-admin", "PostgreSQL 管理连接", "POSTGRES_ADMIN_URL", env.POSTGRES_ADMIN_URL),
     databaseStatus("identity", "账号与权限库", "IDENTITY_DATABASE_URL", env.IDENTITY_DATABASE_URL),
     databaseStatus("platform", "平台业务库", "PLATFORM_DATABASE_URL", env.PLATFORM_DATABASE_URL),
-    databaseStatus("nano-brain", "知识百科库", "NANO_BRAIN_DATABASE_URL", env.NANO_BRAIN_DATABASE_URL),
     databaseStatus("traditional-rag", "文档证据库", "TRADITIONAL_RAG_DATABASE_URL", env.TRADITIONAL_RAG_DATABASE_URL),
     databaseStatus("graph-rag", "关系图谱库", "GRAPH_RAG_DATABASE_URL", env.GRAPH_RAG_DATABASE_URL),
     databaseStatus("agent", "会话与任务库", "AGENT_DATABASE_URL", env.AGENT_DATABASE_URL)
@@ -236,7 +232,6 @@ function summarizeStatus(input: Pick<AdminIntegrationSettings, "providers" | "pa
 }
 
 function moduleRole(id: ModuleId): string {
-  if (id === "nano-brain") return "个人 Wiki、知识导航、事实沉淀";
   if (id === "traditional-rag") return "PDF、表格、制度和证据型问答";
   return "客户画像、关系风险、多跳图谱检索";
 }

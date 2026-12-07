@@ -78,7 +78,6 @@ authRouter.post('/auth/register', async (c) => {
       organizationId: user.organizationId,
       teamIds: user.teamIds,
     };
-    await initializeModuleUser('nano-brain', userContext);
     await initializeModuleUser('traditional-rag', userContext);
     return c.json({ user: toPublicUser(user) }, 201);
   } catch (error) {

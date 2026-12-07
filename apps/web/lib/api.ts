@@ -48,15 +48,6 @@ export type ModuleHealth = {
   message?: string;
 };
 
-export type NanoSource = {
-  id: string;
-  name: string;
-  kind: "private" | "public";
-  owner_user_id: string | null;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-};
 
 export type TraditionalSource = {
   id: string;
@@ -277,18 +268,6 @@ export type GraphAskResponse = {
   note: string;
 };
 
-export type NanoPage = {
-  id: string;
-  source_id: string;
-  slug: string;
-  title: string;
-  body: string;
-  content_hash: string;
-  created_by: string;
-  updated_by: string;
-  created_at: string;
-  updated_at: string;
-};
 
 export type NanoChunk = {
   id: string;
@@ -498,7 +477,7 @@ export type DreamStatus = {
   recent_failures: DreamRunSummary[];
 };
 
-export type AgentModuleId = "nano-brain" | "traditional-rag" | "graph-rag";
+export type AgentModuleId = "traditional-rag" | "graph-rag";
 
 export type AgentConversation = {
   id: string;
@@ -824,275 +803,8 @@ export const platformApi = {
   logout(token?: string | null, signal?: AbortSignal) {
     return requestJson<{ ok: boolean }>(platformBaseUrl, "/auth/logout", { method: "POST", token, signal });
   },
-  nanoHealth(token: string, signal?: AbortSignal) {
-    return requestJson<HealthResponse>(platformBaseUrl, "/nano/health", { token, signal });
-  },
 };
 
-export const nanoApi = {
-  listSources(token: string, signal?: AbortSignal) {
-    return requestJson<{ sources: NanoSource[] }>(platformBaseUrl, "/nano/sources", { token, signal });
-  },
-  getSource(token: string, sourceId: string, signal?: AbortSignal) {
-    return requestJson<{ source: NanoSource }>(platformBaseUrl, `/nano/sources/${encodeURIComponent(sourceId)}`, {
-      token,
-      signal,
-    });
-  },
-  createPublicSource(token: string, input: { name: string }, signal?: AbortSignal) {
-    return requestJson<{ source: NanoSource }>(platformBaseUrl, "/nano/sources", {
-      method: "POST",
-      token,
-      body: input,
-      signal,
-    });
-  },
-  updateSource(token: string, sourceId: string, input: { name: string }, signal?: AbortSignal) {
-    return requestJson<{ source: NanoSource }>(platformBaseUrl, `/nano/sources/${encodeURIComponent(sourceId)}`, {
-      method: "PATCH",
-      token,
-      body: input,
-      signal,
-    });
-  },
-  createPage(
-    token: string,
-    input: { source_id: string; slug: string; title: string; body: string; content_type: "text/markdown" },
-    signal?: AbortSignal,
-  ) {
-    return requestJson<{ page: NanoPage }>(platformBaseUrl, "/nano/pages", {
-      method: "POST",
-      token,
-      body: input,
-      signal,
-    });
-  },
-  listPages(token: string, sourceId: string, signal?: AbortSignal) {
-    return requestJson<{ pages: NanoPage[] }>(
-      platformBaseUrl,
-      `/nano/sources/${encodeURIComponent(sourceId)}/pages`,
-      { token, signal },
-    );
-  },
-  getPage(token: string, sourceId: string, slug: string, signal?: AbortSignal) {
-    return requestJson<{ page: NanoPage }>(
-      platformBaseUrl,
-      `/nano/pages/${encodeURIComponent(sourceId)}/${encodeURIComponent(slug)}`,
-      { token, signal },
-    );
-  },
-  updatePage(
-    token: string,
-    sourceId: string,
-    slug: string,
-    input: { title: string; body: string; content_type: "text/markdown" },
-    signal?: AbortSignal,
-  ) {
-    return requestJson<{ page: NanoPage }>(
-      platformBaseUrl,
-      `/nano/pages/${encodeURIComponent(sourceId)}/${encodeURIComponent(slug)}`,
-      { method: "PUT", token, body: input, signal },
-    );
-  },
-  archivePage(token: string, sourceId: string, slug: string, signal?: AbortSignal) {
-    return requestJson<{ page: NanoPage; archived: true }>(
-      platformBaseUrl,
-      `/nano/pages/${encodeURIComponent(sourceId)}/${encodeURIComponent(slug)}`,
-      { method: "DELETE", token, signal },
-    );
-  },
-  listChunks(token: string, sourceId: string, slug: string, signal?: AbortSignal) {
-    return requestJson<{ chunks: NanoChunk[] }>(
-      platformBaseUrl,
-      `/nano/pages/${encodeURIComponent(sourceId)}/${encodeURIComponent(slug)}/chunks`,
-      { token, signal },
-    );
-  },
-  capture(
-    token: string,
-    input: {
-      text?: string;
-      markdown?: string;
-      title?: string;
-      target: "private" | "public";
-      source_id?: string;
-      slug?: string;
-      format: "text" | "markdown";
-    },
-    signal?: AbortSignal,
-  ) {
-    return requestJson<{ capture: { target: string; format: string }; source: NanoSource; page: NanoPage }>(
-      platformBaseUrl,
-      "/nano/capture",
-      { method: "POST", token, body: input, signal },
-    );
-  },
-  search(token: string, input: { query: string; limit?: number }, signal?: AbortSignal) {
-    return requestJson<{ query: string; results: NanoSearchResult[] }>(platformBaseUrl, "/nano/search", {
-      method: "POST",
-      token,
-      body: input,
-      signal,
-    });
-  },
-  ask(token: string, input: { query: string; limit?: number }, signal?: AbortSignal) {
-    return requestJson<{ query: string; answer: string; citations: NanoSearchResult[] }>(platformBaseUrl, "/nano/ask", {
-      method: "POST",
-      token,
-      body: input,
-      signal,
-    });
-  },
-  links(token: string, sourceId: string, slug: string, signal?: AbortSignal) {
-    return requestJson<{ links: NanoLink[] }>(
-      platformBaseUrl,
-      `/nano/links/${encodeURIComponent(sourceId)}/${encodeURIComponent(slug)}`,
-      { token, signal },
-    );
-  },
-  backlinks(token: string, slug: string, signal?: AbortSignal) {
-    return requestJson<{ links: NanoLink[] }>(platformBaseUrl, `/nano/backlinks/${encodeURIComponent(slug)}`, {
-      token,
-      signal,
-    });
-  },
-  graphQuery(token: string, input: { slug: string; depth: number; direction: "out" | "in" | "both" }, signal?: AbortSignal) {
-    return requestJson<{ root_slug: string; depth: number; direction: string; nodes: string[]; links: NanoLink[] }>(
-      platformBaseUrl,
-      "/nano/graph/query",
-      { method: "POST", token, body: input, signal },
-    );
-  },
-  submitFact(
-    token: string,
-    input: {
-      target_source_id: string;
-      raw_claim: string;
-      raw_evidence_text?: string | null;
-      raw_evidence_url?: string | null;
-      raw_context?: string | null;
-    },
-    signal?: AbortSignal,
-  ) {
-    return requestJson<{ submission: FactSubmission }>(platformBaseUrl, "/nano/fact-submissions", {
-      method: "POST",
-      token,
-      body: input,
-      signal,
-    });
-  },
-  listSubmissions(
-    token: string,
-    input: { status?: FactSubmissionStatus; target_source_id?: string; submitted_by?: string; limit?: number } = {},
-    signal?: AbortSignal,
-  ) {
-    const params = new URLSearchParams();
-    if (input.status) params.set("status", input.status);
-    if (input.target_source_id) params.set("target_source_id", input.target_source_id);
-    if (input.submitted_by) params.set("submitted_by", input.submitted_by);
-    if (input.limit) params.set("limit", String(input.limit));
-    const query = params.toString();
-    return requestJson<{ submissions: FactSubmission[] }>(
-      platformBaseUrl,
-      `/nano/fact-submissions${query ? `?${query}` : ""}`,
-      { token, signal },
-    );
-  },
-  getSubmission(token: string, submissionId: string, signal?: AbortSignal) {
-    return requestJson<{ submission: FactSubmission }>(
-      platformBaseUrl,
-      `/nano/fact-submissions/${encodeURIComponent(submissionId)}`,
-      { token, signal },
-    );
-  },
-  saveCandidates(
-    token: string,
-    submissionId: string,
-    input: { candidates: unknown[]; generated_by?: string; generator?: string },
-    signal?: AbortSignal,
-  ) {
-    return requestJson<{ submission: FactSubmission }>(
-      platformBaseUrl,
-      `/nano/fact-submissions/${encodeURIComponent(submissionId)}/candidates`,
-      { method: "POST", token, body: input, signal },
-    );
-  },
-  reviewSubmission(
-    token: string,
-    submissionId: string,
-    input: { action: FactReviewAction; approved_fact?: ApprovedFactInput; review_comment?: string | null },
-    signal?: AbortSignal,
-  ) {
-    return requestJson<FactReviewResult>(
-      platformBaseUrl,
-      `/nano/fact-submissions/${encodeURIComponent(submissionId)}/review`,
-      { method: "POST", token, body: input, signal },
-    );
-  },
-  listFacts(token: string, input: { entity_slug?: string; limit?: number } = {}, signal?: AbortSignal) {
-    const params = new URLSearchParams();
-    if (input.entity_slug) params.set("entity_slug", input.entity_slug);
-    if (input.limit) params.set("limit", String(input.limit));
-    const query = params.toString();
-    return requestJson<{ facts: NanoFact[] }>(platformBaseUrl, `/nano/facts${query ? `?${query}` : ""}`, {
-      token,
-      signal,
-    });
-  },
-  getFact(token: string, factId: string, signal?: AbortSignal) {
-    return requestJson<{ fact: NanoFact }>(platformBaseUrl, `/nano/facts/${encodeURIComponent(factId)}`, {
-      token,
-      signal,
-    });
-  },
-  entityFacts(token: string, entitySlug: string, signal?: AbortSignal) {
-    return requestJson<{ facts: NanoFact[] }>(
-      platformBaseUrl,
-      `/nano/entities/${encodeURIComponent(entitySlug)}/facts`,
-      { token, signal },
-    );
-  },
-  runDream(
-    token: string,
-    input: { target: { type: DreamTargetType; source_id?: string; user_id?: string; target_source_id?: string }; phases?: DreamPhase[]; dry_run?: boolean },
-    signal?: AbortSignal,
-  ) {
-    // G1 后台化：POST 秒回 202 + run 概要（DreamRunSummary，status=running/skipped），非终态 DreamReport；轮询获取终态。
-    return requestJson<{ run: DreamRunSummary }>(platformBaseUrl, "/nano/dream/runs", {
-      method: "POST",
-      token,
-      body: input,
-      signal,
-    });
-  },
-  listDreamRuns(
-    token: string,
-    input: { target_type?: DreamTargetType; source_id?: string; status?: DreamRunStatus; limit?: number } = {},
-    signal?: AbortSignal,
-  ) {
-    const params = new URLSearchParams();
-    if (input.target_type) params.set("target_type", input.target_type);
-    if (input.source_id) params.set("source_id", input.source_id);
-    if (input.status) params.set("status", input.status);
-    if (input.limit) params.set("limit", String(input.limit));
-    const query = params.toString();
-    return requestJson<{ runs: DreamRunSummary[] }>(
-      platformBaseUrl,
-      `/nano/dream/runs${query ? `?${query}` : ""}`,
-      { token, signal },
-    );
-  },
-  getDreamRun(token: string, runId: string, signal?: AbortSignal) {
-    return requestJson<{ run: DreamReport }>(
-      platformBaseUrl,
-      `/nano/dream/runs/${encodeURIComponent(runId)}`,
-      { token, signal },
-    );
-  },
-  dreamStatus(token: string, signal?: AbortSignal) {
-    return requestJson<{ status: DreamStatus }>(platformBaseUrl, "/nano/dream/status", { token, signal });
-  },
-};
 
 export const traditionalApi = {
   listSources(token: string, signal?: AbortSignal) {
@@ -1378,7 +1090,7 @@ export const agentApi = {
     return requestJson<{ conversation: AgentConversation }>(agentGatewayBaseUrl, "/agent/conversations", {
       method: "POST",
       token,
-      body: { active_module: input.active_module ?? "nano-brain", title: input.title, metadata: input.metadata },
+      body: { active_module: input.active_module ?? "traditional-rag", title: input.title, metadata: input.metadata },
       signal,
     });
   },

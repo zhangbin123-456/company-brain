@@ -6,7 +6,6 @@
 // 不触发 graph-rag(Neo4j)与 agent-gateway(langchain)依赖。
 import pg from 'pg';
 import { migrateIdentityDatabase, closeIdentityPool } from '@ff/identity';
-import { migrateNanoBrainDatabase, closeNanoBrainPool } from '@ff/nano-brain';
 
 const { Client } = pg;
 
@@ -54,10 +53,6 @@ async function main() {
   await migrateIdentityDatabase();
   await closeIdentityPool();
   console.log('identity database migrated');
-
-  await migrateNanoBrainDatabase();
-  await closeNanoBrainPool();
-  console.log('nano brain database migrated');
 
   const traditionalMigration = Bun.spawn(
     ['uv', 'run', '--project', 'modules/traditional-rag', 'python', '-m', 'traditional_rag.db.migrations'],

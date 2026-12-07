@@ -39,8 +39,6 @@ import {
   deleteGraphCurationSource,
   getDocumentChunks,
   deleteDocumentChunk,
-  listGbrainPages,
-  editGbrainPage,
   deleteAdminScenarioTemplate,
   decideAdminIntakeRequest,
   getAdminDashboardSnapshot,
@@ -380,26 +378,6 @@ async function handleLocalPlatformRoute(request: Request, context: RouteContext)
     const result = await deleteDocumentChunk(storeUser, body);
     return Response.json(result);
   }
-  // 知识页型:列页面 / 编辑页面(真改 nano pages + 重索引)
-  if (method === "GET" && path.join("/") === "admin/page-curation/pages") {
-    const user = await requireUser(request);
-    if (user instanceof Response) return user;
-    const storeUser = requireAdminCurationUser(userToStoreUser(user));
-    if (storeUser instanceof Response) return storeUser;
-    const bucketId = new URL(request.url).searchParams.get("bucketId") ?? "";
-    if (!bucketId) return Response.json({ pages: [] });
-    const pages = await listGbrainPages(storeUser, bucketId);
-    return Response.json({ pages });
-  }
-  if (method === "POST" && path.join("/") === "admin/page-curation/page/edit") {
-    const user = await requireUser(request);
-    if (user instanceof Response) return user;
-    const storeUser = requireAdminCurationUser(userToStoreUser(user));
-    if (storeUser instanceof Response) return storeUser;
-    const body = await request.json().catch(() => ({}));
-    const result = await editGbrainPage(storeUser, body);
-    return Response.json(result);
-  }
 
   if (method === "GET" && path.join("/") === "chat-sessions") {
     const user = await requireUser(request);
@@ -681,7 +659,7 @@ async function handleLocalPlatformRoute(request: Request, context: RouteContext)
     }
     const body = await request.json().catch(() => ({}));
     const target = String(body.target ?? "");
-    const allowed = ["agent", "embedding", "rerank", "nano-brain", "traditional-rag", "graph-rag"];
+    const allowed = ["agent", "embedding", "rerank", "traditional-rag", "graph-rag"];
     if (!allowed.includes(target)) {
       return Response.json({ error: "bad_request", message: "未知探活目标。" }, { status: 400 });
     }

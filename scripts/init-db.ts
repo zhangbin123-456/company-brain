@@ -1,7 +1,6 @@
 import pg from 'pg';
 import { migrateIdentityDatabase } from '@ff/identity';
 import { migratePlatformDatabase } from '@ff/platform';
-import { migrateNanoBrainDatabase } from '@ff/nano-brain';
 import { setupAgentCheckpointSchema } from '../apps/agent-gateway/src/agent/checkpointer';
 import { migrateAgentGatewayDatabase } from '../apps/agent-gateway/src/migrations';
 import { bootstrapDatabases } from '../deploy/database/migrate/bootstrap';
@@ -32,7 +31,6 @@ async function migrateTypescriptDatabases(): Promise<void> {
   const targets = [
     [requiredEnv('IDENTITY_MIGRATION_DATABASE_URL'), migrateIdentityDatabase],
     [requiredEnv('PLATFORM_MIGRATION_DATABASE_URL'), migratePlatformDatabase],
-    [requiredEnv('NANO_BRAIN_MIGRATION_DATABASE_URL'), migrateNanoBrainDatabase],
     [requiredEnv('AGENT_MIGRATION_DATABASE_URL'), migrateAgentGatewayDatabase],
   ] as const;
   for (const [connectionString, migrate] of targets) {

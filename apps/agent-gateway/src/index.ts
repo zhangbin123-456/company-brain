@@ -27,21 +27,8 @@ export { closeAgentGatewayPool, getAgentGatewayPool } from './db';
 export { migrateAgentGatewayDatabase } from './migrations';
 export { createAgentGatewayHttpApp, startAgentGatewayHttpServer } from './http/server';
 export {
-  ADMIN_REVIEW_AGENT_ALLOWED_TOOLS,
-  ADMIN_REVIEW_AGENT_SYSTEM_PROMPT,
-  ADMIN_REVIEW_HIGH_RISK_TOOLS,
-  adminReviewContextSchema,
-  adminReviewToolPolicyMiddleware,
-  assertAdminReviewUser,
-  buildAdminReviewToolPolicy,
-  createAdminReviewAgent,
-  type AdminReviewToolPolicy,
-} from './agent/admin-review';
-export {
-  createAdminReviewModuleHttpTools,
   createModuleHttpTools,
   MODULE_HTTP_TOOL_MATRIX,
-  type CreateAdminReviewModuleHttpToolsInput,
   type CreateModuleHttpToolsInput,
   type ModuleHttpCall,
 } from './agent/module-http-tools';
@@ -58,20 +45,13 @@ export { agentContextSchema, buildAgentRuntimeContext, type AgentRuntimeContext 
 export { createAgentChatModel, createCompanyBrainAgent } from './agent/factory';
 export {
   AgentMcpError,
-  NANO_BRAIN_MCP_SERVER_NAME,
   TRADITIONAL_RAG_MCP_SERVER_NAME,
   buildTraditionalRagMcpEnv,
   createTraditionalRagMcpClient,
   getAllowedTraditionalRagMcpToolNames,
-  buildNanoBrainMcpEnv,
-  createNanoBrainMcpClient,
-  getAllowedNanoBrainMcpToolNames,
   loadCompanyBrainMcpTools,
-  loadNanoBrainMcpTools,
   loadTraditionalRagMcpTools,
   type CompanyBrainMcpToolsSession,
-  type NanoBrainMcpToolPolicy,
-  type NanoBrainMcpToolsSession,
 } from './agent/mcp';
 export {
   NANO_BRAIN_AGENT_SYSTEM_PROMPT,

@@ -12,10 +12,6 @@ import {
   type AgentConversationDetails,
   type AgentRun,
 } from '../core/conversations';
-import {
-  buildAdminReviewToolPolicy,
-  createAdminReviewAgent,
-} from './admin-review';
 import { getAgentPostgresSaver } from './checkpointer';
 import { buildAgentRuntimeContext } from './context';
 import { buildGlobalContextTrace } from './context-trace';
@@ -29,7 +25,6 @@ import {
 } from './global-knowledge-tool';
 import { resolveGlobalChatScope } from './global-metadata';
 import {
-  createAdminReviewModuleHttpTools,
   createModuleHttpTools,
   type ModuleHttpToolsSession,
 } from './module-http-tools';
@@ -103,7 +98,7 @@ export function resolveRunScopedAgentModel(dependencies?: AgentStreamDependencie
   return model;
 }
 
-export type AgentStreamMode = 'default' | 'admin_review';
+export type AgentStreamMode = 'default';
 
 export type PrepareAgentStreamInput = {
   user: UserContext;
@@ -127,24 +122,6 @@ export type PreparedAgentStream = {
   reused: boolean;
   events: (signal?: AbortSignal) => AsyncGenerator<AgentStreamEvent>;
 };
-
-/**
- * Admin-review is a Nano Brain-only workflow. Call this only after the
- * authenticated conversation has been loaded, and before creating a run,
- * constructing an Agent, or selecting any Tool surface.
- */
-export function assertAdminReviewConversationModule(
-  mode: AgentStreamMode,
-  activeModule: AgentConversationDetails['activeModule'],
-): void {
-  if (mode === 'admin_review' && activeModule !== 'nano-brain') {
-    throw new AgentGatewayError(
-      '管理员审核辅助 Agent 仅支持 Nano Brain 会话',
-      'unsupported_module',
-      400,
-    );
-  }
-}
 
 function assertValidMessage(value: string): string {
   const message = value.trim();
@@ -255,11 +232,7 @@ export function normalizeLangChainEvent(
 export async function prepareAgentStream(input: PrepareAgentStreamInput): Promise<PreparedAgentStream> {
   const message = assertValidMessage(input.message);
   const mode: AgentStreamMode = input.mode ?? 'default';
-  if (mode === 'admin_review' && !input.user.isAdmin) {
-    throw new AgentGatewayError('只有管理员可以使用管理员审核辅助 Agent', 'forbidden', 403);
-  }
   const conversation = await getAgentConversation(input.user, input.conversationId, { messageLimit: 1, runLimit: 5 });
-  assertAdminReviewConversationModule(mode, conversation.activeModule);
   const { run, reused } = await createOrReuseAgentRun({
     conversationId: conversation.id,
     userId: input.user.userId,
@@ -268,7 +241,7 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
     status: 'running',
     provider: process.env.AGENT_PROVIDER ?? 'unknown',
     model: process.env.AGENT_MODEL ?? 'unknown',
-    runName: mode === 'admin_review' ? 'admin-review-agent-stream' : 'agent-chat-stream',
+    runName: 'agent-chat-stream',
     streamProtocol: 'langchain-event-stream',
     streamVersion: 'v3',
     startedAt: new Date(),
@@ -346,32 +319,27 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
         const activeModule = conversation.activeModule;
         const toolsSession = input.dependencies?.loadTools
           ? await input.dependencies.loadTools({ user: input.user, bearerToken: input.bearerToken })
-          : mode === 'admin_review'
-            ? createAdminReviewModuleHttpTools({ user: input.user })
-            : createModuleHttpTools({ user: input.user, activeModule });
+          : createModuleHttpTools({ user: input.user, activeModule });
         closeToolsSession = toolsSession.close;
         tools = toolsSession.tools;
       }
 
       const runModel = resolveRunScopedAgentModel(input.dependencies);
 
-      const createAgentForMode = mode === 'admin_review' ? createAdminReviewAgent : createCompanyBrainAgent;
       // P36c 阶段1+2：三层 state middleware 仅挂 global profile，不影响三个 RAG 模块 profile。
       // 装配顺序硬约束（short-term-memory.ts 顶部 + summarizer.ts 顶部已详述，不可颠倒）：
       //   middleware: [summarizerMiddleware, shortTermMemoryMiddleware]
       // afterModel 逆序执行 → shortTerm 先记 transcript、summarizer 后裁剪 messages，transcript
       // 不漏记；wrapModelCall 正序组合、summarizer 最外层 → summarizer 先切出摘要+delta 段，
       // shortTerm 再对剩余"最近轮次"原始区间截断，两者各管一段、互不覆盖。
-      const agent = createAgentForMode({
+      const agent = createCompanyBrainAgent({
         model: runModel,
         tools,
-        systemPrompt: mode === 'admin_review'
-          ? undefined
-          : buildAgentSystemPrompt({
-              username: input.user.username,
-              isAdmin: input.user.isAdmin,
-              activeModule: conversation.activeModule,
-            }),
+        systemPrompt: buildAgentSystemPrompt({
+          username: input.user.username,
+          isAdmin: input.user.isAdmin,
+          activeModule: conversation.activeModule,
+        }),
         checkpointer: input.dependencies?.checkpointer ?? (await getAgentPostgresSaver()),
         middleware: conversation.activeModule === 'global'
           ? [
@@ -403,8 +371,6 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
         conversationId: conversation.id,
         runId: run.id,
         requestId: input.requestId,
-        toolPolicy: mode === 'admin_review' ? buildAdminReviewToolPolicy() : undefined,
-        permissions: mode === 'admin_review' ? ['admin_review_assistant'] : [],
       });
 
       const langChainStream = await (agent as any).streamEvents(

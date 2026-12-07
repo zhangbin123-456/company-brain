@@ -26,18 +26,14 @@ const evidenceSources = [
 ];
 
 const plans: Record<string, TemplateModulePlan[]> = {
-  "personal-wiki": [{ moduleId: "nano-brain", sourcePurpose: "wiki", createSourceName: "scenario/personal-wiki", ingestMode: "nano_page", required: true }],
-  "team-handbook": [{ moduleId: "nano-brain", sourcePurpose: "wiki", createSourceName: "scenario/team-handbook", ingestMode: "nano_page", required: true }],
   "policy-evidence": [{ moduleId: "traditional-rag", sourcePurpose: "evidence", createSourceName: "scenario/policy-evidence", ingestMode: "traditional_document", required: true }],
   "contract-playbook": [{ moduleId: "traditional-rag", sourcePurpose: "evidence", createSourceName: "scenario/contract-playbook", ingestMode: "traditional_document", required: true }],
   "rfp-security": [
-    { moduleId: "traditional-rag", sourcePurpose: "evidence", createSourceName: "scenario/rfp-security", ingestMode: "traditional_document", required: true },
-    { moduleId: "nano-brain", sourcePurpose: "wiki", createSourceName: "scenario/rfp-approved-answers", ingestMode: "nano_page", required: false }
+    { moduleId: "traditional-rag", sourcePurpose: "evidence", createSourceName: "scenario/rfp-security", ingestMode: "traditional_document", required: true }
   ],
   "customer-360": [
     { moduleId: "graph-rag", sourcePurpose: "relationship", createSourceName: "scenario/customer-360-relations", ingestMode: "graph_document", required: true },
     { moduleId: "traditional-rag", sourcePurpose: "evidence", createSourceName: "scenario/customer-360-docs", ingestMode: "traditional_document", required: false },
-    { moduleId: "nano-brain", sourcePurpose: "wiki", createSourceName: "scenario/customer-360-notes", ingestMode: "nano_page", required: false }
   ],
   "risk-investigation": [
     { moduleId: "graph-rag", sourcePurpose: "relationship", createSourceName: "scenario/risk-investigation", ingestMode: "graph_document", required: true },
@@ -49,25 +45,20 @@ const plans: Record<string, TemplateModulePlan[]> = {
     { moduleId: "graph-rag", sourcePurpose: "relationship", createSourceName: "scenario/support-objects", ingestMode: "graph_document", required: false }
   ],
   "research-guide": [
-    { moduleId: "nano-brain", sourcePurpose: "wiki", createSourceName: "scenario/research-guide", ingestMode: "nano_page", required: true },
     { moduleId: "traditional-rag", sourcePurpose: "evidence", createSourceName: "scenario/research-sources", ingestMode: "traditional_document", required: false }
   ],
   "data-analyst": [
     { moduleId: "traditional-rag", sourcePurpose: "evidence", createSourceName: "scenario/data-analyst-tables", ingestMode: "traditional_document", required: true },
-    { moduleId: "nano-brain", sourcePurpose: "wiki", createSourceName: "scenario/data-analyst-metrics", ingestMode: "nano_page", required: false }
   ],
   "it-runbook": [
     { moduleId: "traditional-rag", sourcePurpose: "evidence", createSourceName: "scenario/it-runbook-docs", ingestMode: "traditional_document", required: true },
-    { moduleId: "nano-brain", sourcePurpose: "wiki", createSourceName: "scenario/it-runbook-playbook", ingestMode: "nano_page", required: false }
   ],
   "meeting-media-memory": [
     { moduleId: "traditional-rag", sourcePurpose: "evidence", createSourceName: "scenario/meeting-media-transcripts", ingestMode: "traditional_document", required: true },
-    { moduleId: "nano-brain", sourcePurpose: "wiki", createSourceName: "scenario/meeting-decisions", ingestMode: "nano_page", required: false }
   ],
   "voice-of-customer": [
     { moduleId: "traditional-rag", sourcePurpose: "evidence", createSourceName: "scenario/voc-feedback", ingestMode: "traditional_document", required: true },
     { moduleId: "graph-rag", sourcePurpose: "relationship", createSourceName: "scenario/voc-demand-graph", ingestMode: "graph_document", required: false },
-    { moduleId: "nano-brain", sourcePurpose: "wiki", createSourceName: "scenario/voc-insights", ingestMode: "nano_page", required: false }
   ]
 };
 

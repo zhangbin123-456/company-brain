@@ -27,12 +27,6 @@ export type ModuleHttpRequest = {
 const INTERNAL_TOKEN_ENV = 'RAG_INTERNAL_TOKEN';
 
 const moduleDefaults: Record<ModuleId, Omit<RegisteredModule, 'httpBaseUrl'>> = {
-  'nano-brain': {
-    id: 'nano-brain',
-    name: 'Nano Brain',
-    mcpCommand: 'bun --cwd modules/nano-brain mcp',
-    mcpEnvTokenName: 'NANO_BRAIN_MCP_TOKEN',
-  },
   'traditional-rag': {
     id: 'traditional-rag',
     name: 'Traditional RAG',
@@ -48,13 +42,11 @@ const moduleDefaults: Record<ModuleId, Omit<RegisteredModule, 'httpBaseUrl'>> = 
 };
 
 const moduleHttpUrlEnv: Record<ModuleId, string> = {
-  'nano-brain': 'NANO_BRAIN_HTTP_URL',
   'traditional-rag': 'TRADITIONAL_RAG_HTTP_URL',
   'graph-rag': 'GRAPH_RAG_HTTP_URL',
 };
 
 const moduleDefaultHttpUrl: Record<ModuleId, string> = {
-  'nano-brain': 'http://127.0.0.1:8100',
   'traditional-rag': 'http://127.0.0.1:8101',
   'graph-rag': 'http://127.0.0.1:8102',
 };

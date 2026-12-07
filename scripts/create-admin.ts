@@ -1,5 +1,4 @@
 import { closeIdentityPool, ensureAdminUser } from '@ff/identity';
-import { closeNanoBrainPool, ensureDefaultPrivateSource } from '@ff/nano-brain';
 
 function getArg(name: string): string | undefined {
   const prefix = `--${name}=`;
@@ -16,12 +15,10 @@ export async function ensureDefaultAdmin(input: { username?: string; password?: 
 
   try {
     const user = await ensureAdminUser({ username, password });
-    await ensureDefaultPrivateSource({ userId: user.id, username: user.username });
     console.log(`ensured admin: ${user.username} (${user.id})`);
     return user;
   } finally {
     await closeIdentityPool();
-    await closeNanoBrainPool();
   }
 }
 
