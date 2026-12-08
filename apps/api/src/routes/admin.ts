@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { IdentityError, listTeams, updateUserTeam } from '@ff/identity';
+import { IdentityError, listTeams, listUsers, updateUserTeam } from '@ff/identity';
 import { protectedRoute } from '../lib/route';
 import { handleError } from '../lib/errors';
 import { toPublicUser } from '../lib/serializers';
@@ -15,6 +15,18 @@ adminRouter.get('/teams', async (c) => {
     return handleError(c, error, '读取团队列表失败');
   }
 });
+
+// GET /api/admin/users — 用户列表（仅管理员）。
+adminRouter.get(
+  '/admin/users',
+  protectedRoute('读取用户列表失败', async (c, ctx) => {
+    if (!ctx.isAdmin) {
+      return c.json({ error: 'forbidden', message: '仅管理员可查看用户列表' }, 403);
+    }
+    const users = await listUsers();
+    return c.json({ users: users.map(toPublicUser) });
+  }),
+);
 
 // PUT /api/admin/users/:userId/team — 管理员变更用户团队（替换语义）。
 adminRouter.put(

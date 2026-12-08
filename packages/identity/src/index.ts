@@ -285,6 +285,21 @@ export async function createUser(input: {
   }
 }
 
+export async function listUsers(): Promise<IdentityUser[]> {
+  const pool = getIdentityPool();
+  const result = await pool.query(
+    `
+      SELECT ${USER_ATTRIBUTION_COLUMNS}
+      FROM users u
+      LEFT JOIN user_team_memberships m ON m.user_id = u.id
+      LEFT JOIN teams t ON t.id = m.team_id
+      GROUP BY u.id
+      ORDER BY u.created_at DESC
+    `,
+  );
+  return result.rows.map(mapUser);
+}
+
 /**
  * 变更用户团队（替换语义，仅管理员操作入口调用）。
  *

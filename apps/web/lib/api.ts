@@ -17,6 +17,29 @@ export type RegistrationTeam = {
   name: string;
 };
 
+export type Team = RegistrationTeam & {
+  organization_id: string;
+  active: boolean;
+  registration_enabled: boolean;
+  is_default: boolean;
+  sort_order: number;
+};
+
+export type FileRecord = {
+  id: string;
+  name: string;
+  size_bytes: number;
+  mime_type: string | null;
+  visibility: "private" | "team" | "company";
+  team_id: string | null;
+  review_status: "awaiting_review" | "ready" | "rejected";
+  reject_reason: string | null;
+  uploaded_by_user_id: string;
+  uploaded_by_username: string;
+  created_at: string;
+  updated_at: string;
+};
+
 export type RegistrationTeamsResponse = {
   teams: RegistrationTeam[];
 };
@@ -802,6 +825,45 @@ export const platformApi = {
   },
   logout(token?: string | null, signal?: AbortSignal) {
     return requestJson<{ ok: boolean }>(platformBaseUrl, "/auth/logout", { method: "POST", token, signal });
+  },
+};
+
+// 文件库：三档权限上传 + 审核。
+export const filesApi = {
+  list(token: string, signal?: AbortSignal) {
+    return requestJson<{ files: FileRecord[] }>(platformBaseUrl, "/files", { token, signal });
+  },
+  upload(token: string, input: { file: File; visibility: "private" | "team" | "company" }, signal?: AbortSignal) {
+    const form = new FormData();
+    form.set("file", input.file);
+    form.set("visibility", input.visibility);
+    return requestFormData<{ file: FileRecord }>(platformBaseUrl, "/files", { token, body: form, signal });
+  },
+  review(token: string, fileId: string, input: { action: "approve" | "reject"; note?: string }, signal?: AbortSignal) {
+    return requestJson<{ file: FileRecord }>(platformBaseUrl, `/files/${encodeURIComponent(fileId)}/review`, {
+      method: "POST",
+      token,
+      body: input,
+      signal,
+    });
+  },
+};
+
+// 团队与用户管理（变更团队仅管理员）。
+export const adminApi = {
+  listTeams(signal?: AbortSignal) {
+    return requestJson<{ teams: Team[] }>(platformBaseUrl, "/teams", { signal });
+  },
+  listUsers(token: string, signal?: AbortSignal) {
+    return requestJson<{ users: User[] }>(platformBaseUrl, "/admin/users", { token, signal });
+  },
+  updateUserTeam(token: string, userId: string, teamId: string, signal?: AbortSignal) {
+    return requestJson<{ user: User }>(platformBaseUrl, `/admin/users/${encodeURIComponent(userId)}/team`, {
+      method: "PUT",
+      token,
+      body: { teamId },
+      signal,
+    });
   },
 };
 

@@ -28,17 +28,18 @@ export function agentGatewayServerBaseUrl(): string {
   );
 }
 
-// D1 agent-first 建会话：服务端直连 gateway 建 global profile agent conversation，metadata 平铺存 scope。
+// D1 agent-first 建会话：服务端直连 gateway 建 agent conversation，metadata 平铺存 scope。
+// activeModule 三档：global（双链路混合，默认）/ traditional-rag / graph-rag（单链路切换）。
 // 成功返回 conversation.id（= threadId），非 2xx / 抛错 / 结构异常一律返回 null（吞错，调用方据此退 legacy）。
 export async function createGlobalAgentConversation(
   token: string,
-  metadata: { scope?: string }
+  metadata: { scope?: string; activeModule?: 'global' | 'traditional-rag' | 'graph-rag' }
 ): Promise<string | null> {
   try {
     const res = await fetch(`${agentGatewayServerBaseUrl()}/agent/conversations`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ active_module: "global", metadata })
+      body: JSON.stringify({ active_module: metadata.activeModule ?? "global", metadata })
     });
     if (!res.ok) return null;
     const data = (await res.json()) as { conversation?: { id?: string } };

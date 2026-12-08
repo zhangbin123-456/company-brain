@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { IdentityError, setIdentityPoolForTesting, updateUserTeam } from '../src/index';
+import { IdentityError, listUsers, setIdentityPoolForTesting, updateUserTeam } from '../src/index';
 
 type ExecutedStatement = { sql: string; params: unknown[] };
 
 type FakePoolOptions = {
   teamExists?: boolean;
   userRow?: Record<string, unknown> | null;
+  listUserRows?: Record<string, unknown>[];
 };
 
 function buildUserRow(teamIds: string[]): Record<string, unknown> {
@@ -23,6 +24,7 @@ function buildUserRow(teamIds: string[]): Record<string, unknown> {
 function createFakePool(options: FakePoolOptions = {}) {
   const teamExists = options.teamExists ?? true;
   const userRow = options.userRow === undefined ? buildUserRow(['product']) : options.userRow;
+  const listUserRows = options.listUserRows;
 
   const executed: ExecutedStatement[] = [];
   const client = {
@@ -39,6 +41,9 @@ function createFakePool(options: FakePoolOptions = {}) {
       }
       if (/DELETE FROM user_team_memberships/i.test(sql)) return { rows: [], rowCount: 1 };
       if (/INSERT INTO user_team_memberships/i.test(sql)) return { rows: [], rowCount: 1 };
+      if (/FROM users u/i.test(sql) && /ORDER BY u\.created_at/i.test(sql)) {
+        return { rows: listUserRows ?? [], rowCount: (listUserRows ?? []).length };
+      }
       if (/GROUP BY u\.id/i.test(sql)) {
         return { rows: userRow ? [userRow] : [], rowCount: userRow ? 1 : 0 };
       }
@@ -114,5 +119,30 @@ describe('updateUserTeam', () => {
 
     expect(caught).toBeInstanceOf(IdentityError);
     expect((caught as IdentityError).code).toBe('not_found');
+  });
+});
+
+describe('listUsers', () => {
+  afterEach(() => {
+    setIdentityPoolForTesting(undefined);
+  });
+
+  test('返回全部用户的归属映射（id/username/isAdmin/teamIds）', async () => {
+    const fake = createFakePool({
+      listUserRows: [
+        buildUserRow(['sales']),
+        { ...buildUserRow(['product']), id: 'user-2', username: 'demo_li', is_admin: true },
+      ],
+    });
+    setIdentityPoolForTesting(fake.pool as never);
+
+    const users = await listUsers();
+
+    expect(users).toHaveLength(2);
+    expect(users[0].username).toBe('demo_zhang');
+    expect(users[0].teamIds).toEqual(['sales']);
+    expect(users[1].username).toBe('demo_li');
+    expect(users[1].isAdmin).toBe(true);
+    expect(users[1].teamIds).toEqual(['product']);
   });
 });

@@ -12708,3 +12708,393 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================================
+   求职版新增：工作台入口卡 / 文件库 / 审核队列 / 用户管理
+   ========================================================================= */
+
+/* 工作台 4 入口卡 */
+.home-portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.home-portfolio-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.home-portfolio-card:hover {
+  border-color: var(--accent-line);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+.home-portfolio-card b {
+  font-size: 17px;
+  color: var(--text);
+}
+.home-portfolio-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.home-portfolio-badge {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+/* 文件库页 */
+.library-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 980px;
+}
+.library-upload-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+.library-upload-card > span {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.library-upload-card h1 {
+  margin: 6px 0 4px;
+  font-size: 22px;
+  color: var(--text);
+}
+.library-upload-card > p {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.library-visibility-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.library-visibility-options label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.library-visibility-options label.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.library-visibility-options input {
+  display: none;
+}
+.library-visibility-options b {
+  font-size: 14px;
+  color: var(--text);
+}
+.library-visibility-options span {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.library-upload-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.library-upload-row input[type="file"] {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.library-upload-row button {
+  padding: 9px 22px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-contrast);
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.library-upload-row button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.library-file-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+.library-file-list > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.library-file-list > header h2 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+}
+.library-file-list > header span {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.library-file-list > p {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.library-file-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.library-file-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  flex-wrap: wrap;
+}
+.library-file-main {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.library-file-main b {
+  font-size: 14px;
+  color: var(--text);
+  word-break: break-all;
+}
+.library-file-main small {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.library-status-badge {
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+.library-status-badge.awaiting_review {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+.library-status-badge.ready {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+.library-status-badge.rejected {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+.library-file-row a {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.library-reject-reason {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--danger);
+}
+.library-error {
+  font-size: 13px;
+  color: var(--danger);
+}
+
+/* 后台：审核队列 / 用户管理 */
+.admin-error {
+  font-size: 13px;
+  color: var(--danger);
+}
+.admin-panel-empty {
+  font-size: 13px;
+  color: var(--text-2);
+  padding: 8px 2px;
+}
+.admin-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.admin-review-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  flex-wrap: wrap;
+}
+.admin-review-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 220px;
+}
+.admin-review-item-main b {
+  font-size: 14px;
+  color: var(--text);
+  word-break: break-all;
+}
+.admin-review-item-main small {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.admin-review-actions {
+  display: flex;
+  gap: 8px;
+}
+.admin-review-actions button {
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 7px 16px;
+  cursor: pointer;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
+}
+.admin-review-actions button:first-child {
+  color: var(--accent-contrast);
+  background: var(--ok);
+  border-color: var(--ok);
+}
+.admin-review-actions button:last-child {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.admin-review-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.admin-review-reject-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.admin-review-reject-form input {
+  min-width: 240px;
+  padding: 7px 12px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+}
+.admin-review-reject-form button {
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 7px 14px;
+  cursor: pointer;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
+}
+.admin-review-reject-form button:first-of-type {
+  color: var(--accent-contrast);
+  background: var(--danger);
+  border-color: var(--danger);
+}
+.admin-review-reject-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.admin-user-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.admin-user-table .admin-table-head,
+.admin-user-row {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr 1.2fr 1.2fr 0.8fr;
+  gap: 12px;
+  align-items: center;
+}
+.admin-table-head span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.admin-user-row {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.admin-user-row b,
+.admin-user-row span {
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-user-row select {
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+}
+.admin-user-row button {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-contrast);
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.admin-user-row button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+@media (max-width: 720px) {
+  .admin-user-table .admin-table-head,
+  .admin-user-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}

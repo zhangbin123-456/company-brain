@@ -87,18 +87,10 @@ export const maxDuration = 900;
 const rawPlatformBaseUrl =
   process.env.API_INTERNAL_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3001";
 
+// 统一 API（apps/api）的 Hono 路由全部挂在根路径（/health、/auth、/traditional、/files、/teams、/admin/...），
+// 转发时保留 baseUrl 原样路径即可；历史上这里强制补 /platform 前缀导致转发 404（统一 API 无此前缀路由）。
 export function resolvePlatformBaseUrl(baseUrl = rawPlatformBaseUrl): string {
-  const normalizedBase = baseUrl.replace(/\/+$/, "");
-
-  try {
-    const url = new URL(normalizedBase);
-    const segments = url.pathname.split("/").filter(Boolean);
-    if (segments.at(-1) === "platform") return normalizedBase;
-  } catch {
-    if (normalizedBase.endsWith("/platform")) return normalizedBase;
-  }
-
-  return `${normalizedBase}/platform`;
+  return baseUrl.replace(/\/+$/, "");
 }
 
 const platformBaseUrl = resolvePlatformBaseUrl();
@@ -392,6 +384,10 @@ async function handleLocalPlatformRoute(request: Request, context: RouteContext)
     const body = await request.json().catch(() => ({}));
     const query = typeof body.query === "string" ? body.query : undefined;
     const scope = globalScopeField(body.scope);
+    const activeModule =
+      body.active_module === "traditional-rag" || body.active_module === "graph-rag"
+        ? body.active_module
+        : "global";
     const token = getRequestSessionToken(request);
 
     // P52 §三 D-5/§六阶段4（转正）：agent-gateway 是默认（唯一）全域问答架构。显式 kill switch
@@ -408,7 +404,7 @@ async function handleLocalPlatformRoute(request: Request, context: RouteContext)
         { status: 401 }
       );
     }
-    const conversationId = await createGlobalAgentConversation(token!, { scope });
+    const conversationId = await createGlobalAgentConversation(token!, { scope, activeModule });
     if (!conversationId) {
       return Response.json(
         { error: "gateway_unavailable", message: "Agent 服务暂时不可用，请稍后重试。" },

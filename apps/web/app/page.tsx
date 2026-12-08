@@ -2,15 +2,36 @@ import Link from "next/link";
 import { SiteHeader } from "../components/site/site-header";
 import { SiteFooter } from "../components/site/site-footer";
 import { HeroAnswer } from "../components/site/hero-answer";
-import { PainGuide } from "../components/site/pain-guide";
-import { ScenarioRows } from "../components/site/scenario-rows";
 import { Reveal } from "../components/site/reveal";
 
 const flow = [
-  { n: 1, t: "选场景", d: "管理员按业务痛点，选对一个知识库方案" },
-  { n: 2, t: "建库", d: "上传资料，系统整理成可问答的知识" },
-  { n: 3, t: "上线", d: "把知识库挂成一个对外的问答场景" },
-  { n: 4, t: "提问", d: "员工只管问，得到带依据的答案" }
+  { n: 1, t: "上传文件", d: "员工上传资料，选择私有 / 团队 / 全公司三档可见范围" },
+  { n: 2, t: "管理员审核", d: "审核内容与权限，通过入库、驳回留原因" },
+  { n: 3, t: "提问", d: "多轮追问，答案附原文依据与图谱路径" },
+  { n: 4, t: "权限隔离", d: "私有 / 团队 / 全公司三级隔离，换团队即时生效" }
+];
+
+const capabilities = [
+  {
+    k: "01",
+    t: "三档权限文件上传",
+    d: "文件可选仅自己、团队、全公司可见；团队归属上传时定格，换团队自动失去原团队文件访问。"
+  },
+  {
+    k: "02",
+    t: "管理员审核流",
+    d: "上传后进入待审核，通过才可检索；驳回附原因，用户可见并可修改后重新上传。"
+  },
+  {
+    k: "03",
+    t: "多轮对话问答",
+    d: "连续追问保留上下文，答案附 chunk 原文引用与图谱路径，可逐条打开核对。"
+  },
+  {
+    k: "04",
+    t: "双链路 RAG 检索",
+    d: "传统混合检索（全文 + 向量 + 表格结构化）与知识图谱链路，可切换可对比。"
+  }
 ];
 
 const principles = [
@@ -56,8 +77,8 @@ export default function Home() {
               <strong>技术藏在背后，留给业务的是确定的结果。</strong>
             </p>
             <div className="hero-cta rise" style={{ animationDelay: "280ms" }}>
-              <a href="#guide" className="btn btn-primary btn-lg">
-                按你的场景选方案
+              <a href="#capabilities" className="btn btn-primary btn-lg">
+                查看核心能力
               </a>
               <Link href="/app" className="btn btn-ghost btn-lg">
                 进入知识应用工作台
@@ -67,18 +88,18 @@ export default function Home() {
               <div>
                 <strong>3</strong>
                 <span>
-                  种知识库方案
+                  档权限隔离
                   <br />
-                  覆盖企业主流场景
+                  私有 · 团队 · 全公司
                 </span>
               </div>
               <div className="hero-trust-sep" />
               <div>
-                <strong>1</strong>
+                <strong>2</strong>
                 <span>
-                  个统一提问入口
+                  条 RAG 检索链路
                   <br />
-                  跨库自动检索
+                  传统混合 + 知识图谱
                 </span>
               </div>
               <div className="hero-trust-sep" />
@@ -98,34 +119,25 @@ export default function Home() {
         </div>
       </section>
 
-      {/* SCENARIOS */}
-      <section className="section section-alt" id="scenarios">
+      {/* CAPABILITIES */}
+      <section className="section section-alt" id="capabilities">
         <div className="wrap wrap-wide">
           <Reveal>
-            <span className="eyebrow">三大方案</span>
-            <h2 className="display section-title">不同场景，用最合适的知识库</h2>
+            <span className="eyebrow">四大能力</span>
+            <h2 className="display section-title">围绕企业文件问答的完整闭环</h2>
             <p className="section-lead">
-              每个方案解决一类真实问题，使用方式也各不相同——该搜的搜、该读的读、该看关系的看关系，
-              不是三个一样的聊天框。
+              上传、审核、权限、检索——每条链路都真实落地，答案始终带得出处。
             </p>
           </Reveal>
-          <ScenarioRows />
-        </div>
-      </section>
-
-      {/* PAIN GUIDE */}
-      <section className="section" id="guide">
-        <div className="wrap wrap-wide">
-          <Reveal>
-            <span className="eyebrow">场景推荐</span>
-            <h2 className="display section-title">你想用知识库解决什么？</h2>
-            <p className="section-lead">
-              选一个最接近的场景，或直接描述你的痛点——产品会推荐方案、说明为什么，并带你去建库。
-            </p>
-          </Reveal>
-          <Reveal delay={120}>
-            <PainGuide />
-          </Reveal>
+          <div className="appr-grid">
+            {capabilities.map((capability, index) => (
+              <Reveal key={capability.k} delay={index * 100} className="appr-card card card-pad">
+                <span className="appr-k mono">{capability.k}</span>
+                <h3>{capability.t}</h3>
+                <p>{capability.d}</p>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -169,12 +181,12 @@ export default function Home() {
             <Reveal className="stage-card stage-front">
               <div className="stage-tag">前台 · 员工消费</div>
               <h3 className="display">一处提问，处处有据</h3>
-              <p>员工带着问题进来，一个入口问遍所有知识库，答案直接给结论并附可打开的来源；也能像翻百科一样浏览沉淀的知识，在任意条目上追问。导航只有三项：问公司大脑 / 浏览知识 / 我的——没有引擎名、没有参数、没有技术面板。</p>
+              <p>员工带着问题进来，一个入口问遍所有已审核资料，答案直接给结论并附可打开的来源。导航只有三项：对话 / 文件库 / 设置——没有引擎名、没有参数、没有技术面板。</p>
               <div className="stage-mock stage-mock-front">
                 <div className="sm-bar">
-                  <span>问公司大脑</span>
-                  <span>浏览知识</span>
-                  <span>我的</span>
+                  <span>对话</span>
+                  <span>文件库</span>
+                  <span>设置</span>
                 </div>
                 <div className="sm-ask">
                   问点什么…<span className="sm-go">问</span>
@@ -190,33 +202,33 @@ export default function Home() {
             </Reveal>
 
             <Reveal delay={120} className="stage-card stage-back">
-              <div className="stage-tag stage-tag-back">后台 · 知识库管理</div>
-              <h3 className="display">真业务链路，密度清晰</h3>
-              <p>按域分区管理，建库是一条看得见的线性管道；参数封成业务档位，不暴露裸参数。</p>
+              <div className="stage-tag stage-tag-back">后台 · 文件审核与权限</div>
+              <h3 className="display">审核一条线，权限三档清</h3>
+              <p>管理员审核用户上传的资料——通过入库、驳回留原因；用户团队归属一键变更，权限即时生效。</p>
               <div className="stage-mock stage-mock-back">
                 <div className="sm-steps">
-                  <span className="on">① 资料</span>
-                  <span>② 整理预览</span>
-                  <span>③ 设置</span>
-                  <span>④ 试问</span>
+                  <span className="on">① 待审核</span>
+                  <span>② 通过 / 驳回</span>
+                  <span>③ 用户管理</span>
+                  <span>④ 系统接入</span>
                 </div>
                 <div className="sm-files">
                   <div>
+                    <i className="d-wait" />
+                    销售周报.md<em>待审核</em>
+                  </div>
+                  <div>
                     <i className="d-ok" />
-                    客户名单.xlsx<em>已就绪</em>
+                    产品手册.pdf<em>已通过</em>
                   </div>
                   <div>
                     <i className="d-run" />
-                    拜访纪要.docx<em>处理中</em>
-                  </div>
-                  <div>
-                    <i className="d-wait" />
-                    合同2024.pdf<em>待处理</em>
+                    客户名单.csv<em>已驳回 · 需脱敏</em>
                   </div>
                 </div>
                 <div className="sm-knobs">
-                  <span>取证范围　聚焦 ●———— 全面</span>
-                  <span>匹配严格度　松 ——●— 严</span>
+                  <span>可见范围　私有 ●—— 团队 —— 全公司</span>
+                  <span>审核动作　通过 / 驳回（必填原因）</span>
                 </div>
               </div>
               <Link href="/admin" className="btn btn-soft">
