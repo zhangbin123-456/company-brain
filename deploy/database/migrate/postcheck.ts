@@ -17,7 +17,7 @@ export async function runPostcheck(): Promise<void> {
       [DATABASES.map(({ name }) => name)],
     );
     if (!sameSet(databases.rows.map(({ datname }) => datname), DATABASES.map(({ name }) => name))) {
-      throw new Error('postcheck failed: six business databases are incomplete');
+      throw new Error(`postcheck failed: ${DATABASES.length} business databases are incomplete`);
     }
     const roles = await admin.query<{
       rolname: string; rolsuper: boolean; rolcreatedb: boolean; rolcreaterole: boolean;
@@ -25,7 +25,7 @@ export async function runPostcheck(): Promise<void> {
       `SELECT rolname, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = ANY($1::text[])`,
       [[MIGRATOR_ROLE, ...DATABASES.map(({ runtimeRole }) => runtimeRole)]],
     );
-    if (roles.rowCount !== 7 || roles.rows.some((role) => role.rolsuper || role.rolcreatedb || role.rolcreaterole)) {
+    if (roles.rowCount !== DATABASES.length + 1 || roles.rows.some((role) => role.rolsuper || role.rolcreatedb || role.rolcreaterole)) {
       throw new Error('postcheck failed: database role flags are unsafe or incomplete');
     }
   } finally {
@@ -119,9 +119,7 @@ export async function runPostcheck(): Promise<void> {
   }
 
   const identity = new Client({ connectionString: databaseUrl(adminUrl, 'platform_identity_db') });
-  const nano = new Client({ connectionString: databaseUrl(adminUrl, 'nano_brain_db') });
   await identity.connect();
-  await nano.connect();
   try {
     const organization = await identity.query<{ id: string; name: string; active: boolean }>(
       `
@@ -201,13 +199,7 @@ export async function runPostcheck(): Promise<void> {
     ) {
       throw new Error('postcheck failed: default administrator lacks the platform-admin membership');
     }
-    const source = await nano.query(
-      `SELECT 1 FROM sources WHERE owner_user_id = $1 AND kind = 'private'`,
-      [adminUser.rows[0]!.id],
-    );
-    if (source.rowCount !== 1) throw new Error('postcheck failed: administrator private source is not unique');
   } finally {
     await identity.end();
-    await nano.end();
   }
 }

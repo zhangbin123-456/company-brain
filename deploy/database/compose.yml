@@ -64,19 +64,16 @@ services:
       POSTGRES_MIGRATOR_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:?set POSTGRES_MIGRATOR_PASSWORD}
       IDENTITY_APP_PASSWORD: ${IDENTITY_APP_PASSWORD:?set IDENTITY_APP_PASSWORD}
       PLATFORM_APP_PASSWORD: ${PLATFORM_APP_PASSWORD:?set PLATFORM_APP_PASSWORD}
-      NANO_APP_PASSWORD: ${NANO_APP_PASSWORD:?set NANO_APP_PASSWORD}
       AGENT_APP_PASSWORD: ${AGENT_APP_PASSWORD:?set AGENT_APP_PASSWORD}
       TRADITIONAL_APP_PASSWORD: ${TRADITIONAL_APP_PASSWORD:?set TRADITIONAL_APP_PASSWORD}
       GRAPH_APP_PASSWORD: ${GRAPH_APP_PASSWORD:?set GRAPH_APP_PASSWORD}
       IDENTITY_MIGRATION_DATABASE_URL: postgresql://ff_migrator:${POSTGRES_MIGRATOR_PASSWORD}@postgres:5432/platform_identity_db
       PLATFORM_MIGRATION_DATABASE_URL: postgresql://ff_migrator:${POSTGRES_MIGRATOR_PASSWORD}@postgres:5432/platform_core_db
-      NANO_BRAIN_MIGRATION_DATABASE_URL: postgresql://ff_migrator:${POSTGRES_MIGRATOR_PASSWORD}@postgres:5432/nano_brain_db
       AGENT_MIGRATION_DATABASE_URL: postgresql://ff_migrator:${POSTGRES_MIGRATOR_PASSWORD}@postgres:5432/agent_gateway_db
       TRADITIONAL_RAG_MIGRATION_DATABASE_URL: postgresql://ff_migrator:${POSTGRES_MIGRATOR_PASSWORD}@postgres:5432/traditional_rag_db
       GRAPH_RAG_MIGRATION_DATABASE_URL: postgresql://ff_migrator:${POSTGRES_MIGRATOR_PASSWORD}@postgres:5432/graph_rag_db
       IDENTITY_DATABASE_URL: postgresql://ff_identity_app:${IDENTITY_APP_PASSWORD}@postgres:5432/platform_identity_db
       PLATFORM_DATABASE_URL: postgresql://ff_platform_app:${PLATFORM_APP_PASSWORD}@postgres:5432/platform_core_db
-      NANO_BRAIN_DATABASE_URL: postgresql://ff_nano_app:${NANO_APP_PASSWORD}@postgres:5432/nano_brain_db
       AGENT_DATABASE_URL: postgresql://ff_agent_app:${AGENT_APP_PASSWORD}@postgres:5432/agent_gateway_db
       TRADITIONAL_RAG_DATABASE_URL: postgresql://ff_traditional_app:${TRADITIONAL_APP_PASSWORD}@postgres:5432/traditional_rag_db
       GRAPH_RAG_DATABASE_URL: postgresql://ff_graph_app:${GRAPH_APP_PASSWORD}@postgres:5432/graph_rag_db

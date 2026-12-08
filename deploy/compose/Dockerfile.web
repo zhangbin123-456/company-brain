@@ -6,7 +6,6 @@ COPY package.json bun.lock tsconfig.json ./
 COPY apps/api/package.json ./apps/api/package.json
 COPY apps/agent-gateway/package.json ./apps/agent-gateway/package.json
 COPY apps/web/package.json ./apps/web/package.json
-COPY modules/nano-brain/package.json ./modules/nano-brain/package.json
 COPY packages/contracts/package.json ./packages/contracts/package.json
 COPY packages/gateway/package.json ./packages/gateway/package.json
 COPY packages/identity/package.json ./packages/identity/package.json

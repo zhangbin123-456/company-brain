@@ -9,5 +9,5 @@ if [ ! -f "$env_file" ]; then
   exit 2
 fi
 
-exec docker compose --project-name ff-companybrain --env-file "$env_file" \
-  -f "$script_dir/compose.student.yml" ps
+exec docker compose --project-name ff-companybrain-portfolio --env-file "$env_file" \
+  -f "$script_dir/compose.portfolio.yml" ps

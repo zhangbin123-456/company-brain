@@ -15,7 +15,6 @@
       "web",
       "api",
       "agent-gateway",
-      "nano",
       "traditional",
       "graph"
     ],
@@ -54,13 +53,6 @@
         "extensions": []
       },
       {
-        "name": "nano_brain_db",
-        "runtimeRole": "ff_nano_app",
-        "extensions": [
-          "vector"
-        ]
-      },
-      {
         "name": "agent_gateway_db",
         "runtimeRole": "ff_agent_app",
         "extensions": []
@@ -87,7 +79,6 @@
       "runtime": [
         "ff_identity_app",
         "ff_platform_app",
-        "ff_nano_app",
         "ff_agent_app",
         "ff_traditional_app",
         "ff_graph_app"

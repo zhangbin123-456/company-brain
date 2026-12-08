@@ -76,7 +76,6 @@ const FORBIDDEN_BUSINESS_SERVICES = [
   "web",
   "api",
   "agent-gateway",
-  "nano",
   "traditional",
   "graph",
 ] as const;
@@ -87,7 +86,6 @@ const EXPECTED_VOLUMES = [
 const EXPECTED_DATABASES: readonly DatabaseDefinition[] = [
   { name: "platform_identity_db", runtimeRole: "ff_identity_app", extensions: [] },
   { name: "platform_core_db", runtimeRole: "ff_platform_app", extensions: [] },
-  { name: "nano_brain_db", runtimeRole: "ff_nano_app", extensions: ["vector"] },
   { name: "agent_gateway_db", runtimeRole: "ff_agent_app", extensions: [] },
   {
     name: "traditional_rag_db",

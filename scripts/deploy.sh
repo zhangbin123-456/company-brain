@@ -95,7 +95,6 @@ Run services with:
 
 For production process managers, use these service commands:
   bun --cwd apps/api start
-  bun --cwd modules/nano-brain http
   uv run --project modules/traditional-rag python -m traditional_rag.http.main
   uv run --project modules/graph-rag python -m graph_rag.http.main
   bun --cwd apps/agent-gateway start

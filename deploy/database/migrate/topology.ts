@@ -24,11 +24,6 @@ export const DATABASES: readonly DatabaseDefinition[] = [
     passwordEnv: 'PLATFORM_APP_PASSWORD', extensions: [], coreTables: ['scenarios', 'tasks', 'platform_config'],
   },
   {
-    name: 'nano_brain_db', runtimeRole: 'ff_nano_app',
-    runtimeUrlEnv: 'NANO_BRAIN_DATABASE_URL', migrationUrlEnv: 'NANO_BRAIN_MIGRATION_DATABASE_URL',
-    passwordEnv: 'NANO_APP_PASSWORD', extensions: ['vector'], coreTables: ['sources', 'pages', 'chunks', 'facts'],
-  },
-  {
     name: 'agent_gateway_db', runtimeRole: 'ff_agent_app',
     runtimeUrlEnv: 'AGENT_DATABASE_URL', migrationUrlEnv: 'AGENT_MIGRATION_DATABASE_URL',
     passwordEnv: 'AGENT_APP_PASSWORD', extensions: [], coreTables: ['agent_conversations', 'agent_runs', 'agent_tool_calls'],

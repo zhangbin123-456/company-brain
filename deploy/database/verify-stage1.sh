@@ -46,7 +46,7 @@ vector=$(compose exec -T postgres sh -eu -c \
   'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d postgres -Atqc "SELECT default_version FROM pg_available_extensions WHERE name='"'"'vector'"'"'"')
 [ "$vector" = 0.8.2 ] || fail "expected pgvector 0.8.2, got $vector"
 business_count=$(compose exec -T postgres sh -eu -c \
-  'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d postgres -Atqc "SELECT count(*) FROM pg_database WHERE datname IN ('"'"'platform_identity_db'"'"','"'"'platform_core_db'"'"','"'"'nano_brain_db'"'"','"'"'agent_gateway_db'"'"','"'"'traditional_rag_db'"'"','"'"'graph_rag_db'"'"')"')
+  'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$POSTGRES_USER" -d postgres -Atqc "SELECT count(*) FROM pg_database WHERE datname IN ('"'"'platform_identity_db'"'"','"'"'platform_core_db'"'"','"'"'agent_gateway_db'"'"','"'"'traditional_rag_db'"'"','"'"'graph_rag_db'"'"')"')
 [ "$business_count" = 0 ] || fail 'Stage 2 business databases already exist'
 
 neo_version=$(compose exec -T neo4j sh -eu -c '

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@ff/contracts": "workspace:*",
+    "@ff/gateway": "workspace:*",
     "pg": "latest"
   },
   "devDependencies": {

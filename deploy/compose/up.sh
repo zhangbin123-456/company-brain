@@ -2,14 +2,12 @@
 set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-project_name=${FF_COMPOSE_PROJECT_NAME:-ff-companybrain}
+project_name=${FF_COMPOSE_PROJECT_NAME:-ff-companybrain-portfolio}
 env_file=${FF_COMPOSE_ENV_FILE:-"$script_dir/.env"}
-mode=${1:-student}
-isolation_prefix=${M1_6_VOLUME_PREFIX:-}
 
 if [ ! -f "$env_file" ]; then
   echo "Missing private env file: $env_file" >&2
-  echo "Copy $script_dir/.env.example to $script_dir/.env and replace every template value." >&2
+  echo "Create $env_file with the required values (see deploy/compose/compose.portfolio.yml for the variable list)." >&2
   exit 2
 fi
 
@@ -26,7 +24,7 @@ require_real_value() {
 
 for key in \
   POSTGRES_BOOTSTRAP_PASSWORD POSTGRES_MIGRATOR_PASSWORD \
-  IDENTITY_APP_PASSWORD PLATFORM_APP_PASSWORD NANO_APP_PASSWORD AGENT_APP_PASSWORD \
+  IDENTITY_APP_PASSWORD PLATFORM_APP_PASSWORD AGENT_APP_PASSWORD \
   TRADITIONAL_APP_PASSWORD GRAPH_APP_PASSWORD ADMIN_PASSWORD NEO4J_PASSWORD \
   RAG_INTERNAL_TOKEN EMBEDDING_API_KEY AGENT_API_KEY
 do
@@ -40,41 +38,22 @@ if [ "${#internal_token}" -lt 32 ]; then
 fi
 
 compose() {
-  if [ -n "$isolation_prefix" ]; then
-    case "$isolation_prefix" in
-      ff_companybrain_[A-Za-z0-9_-]*) ;;
-      *)
-        echo "Unsafe M1_6_VOLUME_PREFIX: $isolation_prefix" >&2
-        exit 2
-        ;;
-    esac
-    M1_6_VOLUME_PREFIX="$isolation_prefix" docker compose \
-      --project-name "$project_name" \
-      --env-file "$env_file" \
-      -f "$script_dir/compose.student.yml" \
-      -f "$script_dir/compose.m1-6-isolated.yml" \
-      "$@"
-  else
-    docker compose \
-      --project-name "$project_name" \
-      --env-file "$env_file" \
-      -f "$script_dir/compose.student.yml" \
-      "$@"
-  fi
+  docker compose \
+    --project-name "$project_name" \
+    --env-file "$env_file" \
+    -f "$script_dir/compose.portfolio.yml" \
+    "$@"
 }
 
-case "$mode" in
-  student)
+case "${1:-up}" in
+  up)
     compose up --detach
     ;;
-  build)
-    compose \
-      -f "$script_dir/compose.build.yml" \
-      -f "$script_dir/compose.dev-ports.yml" \
-      up --build --detach
+  down)
+    compose down
     ;;
   *)
-    echo "Usage: $0 [student|build]" >&2
+    echo "Usage: $0 [up|down]" >&2
     exit 2
     ;;
 esac

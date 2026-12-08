@@ -19,7 +19,7 @@ for (const line of (await Bun.file(join(repoRoot, ".env")).text()).split("\n")) 
 // 真 ingest 所需 env 全量注入（DB + 模块 URL + embedding + token）。
 for (const k of [
   "PLATFORM_DATABASE_URL", "TRADITIONAL_RAG_HTTP_URL", "TRADITIONAL_RAG_DATABASE_URL",
-  "GRAPH_RAG_HTTP_URL", "NANO_BRAIN_HTTP_URL", "RAG_INTERNAL_TOKEN",
+  "GRAPH_RAG_HTTP_URL", "RAG_INTERNAL_TOKEN",
   "EMBEDDING_API_KEY", "EMBEDDING_BASE_URL", "EMBEDDING_MODEL",
   "AGENT_API_KEY", "AGENT_BASE_URL", "AGENT_MODEL",
 ]) {

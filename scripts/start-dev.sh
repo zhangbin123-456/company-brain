@@ -10,7 +10,6 @@ Usage: ./scripts/start-dev.sh
 
 Starts the local FF-CompanyBrain stack in one terminal:
   - apps/api
-  - modules/nano-brain HTTP
   - modules/traditional-rag HTTP
   - modules/graph-rag HTTP
   - apps/agent-gateway
@@ -71,7 +70,6 @@ start_service() {
 }
 
 start_service "api" bun --cwd apps/api dev
-start_service "nano-http" bun --cwd modules/nano-brain http
 start_service "traditional-rag" uv run --project modules/traditional-rag python -m traditional_rag.http.main
 start_service "graph-rag" uv run --project modules/graph-rag python -m graph_rag.http.main
 start_service "agent-gateway" bun --cwd apps/agent-gateway dev
@@ -82,7 +80,6 @@ echo "All services started."
 echo "Web:            http://localhost:3000"
 echo "API:            http://localhost:${API_PORT:-3001}"
 echo "Agent Gateway:  http://localhost:${AGENT_GATEWAY_PORT:-3002}"
-echo "Nano Brain:     ${NANO_BRAIN_HTTP_URL:-http://127.0.0.1:${NANO_BRAIN_HTTP_PORT:-8100}}"
 echo "Traditional:    ${TRADITIONAL_RAG_HTTP_URL:-http://127.0.0.1:${TRADITIONAL_RAG_HTTP_PORT:-8101}}"
 echo "GraphRAG:       ${GRAPH_RAG_HTTP_URL:-http://127.0.0.1:${GRAPH_RAG_HTTP_PORT:-8102}}"
 echo
