@@ -2,8 +2,8 @@ import type { User } from "./api";
 import type { PlatformSnapshot } from "../components/app/platform-live";
 
 const organizationLabels: Record<string, string> = {
-  "org-main": "赋范企业组织",
-  org_companybrain: "赋范企业组织"
+  "org-main": "企业组织",
+  org_companybrain: "企业组织"
 };
 
 const teamLabels: Record<string, string> = {
@@ -30,7 +30,7 @@ export type AccountPermissionViewModel = {
     company: number;
   };
   links: Array<{
-    id: "knowledge" | "tasks" | "admin";
+    id: "library" | "ask" | "admin";
     href: string;
     visible: boolean;
   }>;
@@ -65,8 +65,8 @@ export function buildAccountPermissionViewModel(input: {
       company: input.snapshot.knowledge.filter((item) => item.visibility === "company").length
     },
     links: [
-      { id: "knowledge", href: "/app/knowledge", visible: true },
-      { id: "tasks", href: "/app/tasks", visible: true },
+      { id: "library", href: "/app/library", visible: true },
+      { id: "ask", href: "/app/ask", visible: true },
       { id: "admin", href: "/admin", visible: input.user.is_admin }
     ]
   };

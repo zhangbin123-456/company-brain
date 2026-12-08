@@ -16,20 +16,20 @@ export function SiteFooter() {
             <div>
               <h5>前台 · 业务消费</h5>
               <Link href="/app">问公司大脑</Link>
-              <Link href="/app/knowledge">知识空间</Link>
+              <Link href="/app/library">文件库</Link>
               <Link href="/app/settings">我的设置</Link>
             </div>
             <div>
               <h5>后台 · 知识库管理</h5>
-              <Link href="/admin">知识库</Link>
-              <Link href="/admin/new">新建知识库</Link>
-              <Link href="/admin/diagnostics">运行与诊断</Link>
+              <Link href="/admin">管理后台</Link>
+              <Link href="/admin/review">文件审核</Link>
+              <Link href="/admin/users">用户管理</Link>
             </div>
             <div>
-              <h5>方案</h5>
-              <a href="#scenarios">个人知识库</a>
-              <a href="#scenarios">关系知识库</a>
-              <a href="#scenarios">文档资料库</a>
+              <h5>功能</h5>
+              <a href="#capabilities">三档权限上传</a>
+              <a href="#capabilities">管理员审核</a>
+              <a href="#capabilities">多轮对话问答</a>
             </div>
           </div>
         </div>

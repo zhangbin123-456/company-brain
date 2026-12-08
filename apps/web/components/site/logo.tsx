@@ -20,7 +20,7 @@ export function Logo({ size = 30 }: { size?: number }) {
           whiteSpace: "nowrap"
         }}
       >
-        赋范 · 企业知识中台
+        企业知识中台
       </span>
     </span>
   );

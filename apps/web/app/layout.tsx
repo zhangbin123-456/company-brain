@@ -6,7 +6,7 @@ import { ParticleField } from "../components/particle-field";
 import { AuthProvider } from "../lib/auth-context";
 
 export const metadata: Metadata = {
-  title: "赋范 · 企业知识中台",
+  title: "企业知识中台",
   description:
     "把散落在文档、对话和业务系统里的企业知识，变成员工随时能问、答案带依据、管理员管得住的统一知识中台。"
 };

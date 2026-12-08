@@ -330,10 +330,7 @@ type GlobalChatSessionSummary = {
 const navGlyphs: Record<string, string> = {
   "/app": "⌂",
   "/app/ask": "⌕",
-  "/app/templates": "◇",
-  "/app/scenarios": "▦",
-  "/app/tasks": "✓",
-  "/app/knowledge": "◌",
+  "/app/library": "▤",
   "/app/settings": "⚙"
 };
 
@@ -1520,11 +1517,11 @@ export function SettingsPage({ initialSnapshot }: { initialSnapshot?: PlatformSn
               <div>
                 {account.links.filter((link) => link.visible).map((link) => (
                   <Link key={link.id} href={link.href}>
-                    {link.id === "knowledge"
-                      ? "查看知识资产"
-                      : link.id === "tasks"
-                        ? "查看处理任务"
-                        : "进入治理后台"}
+                    {link.id === "library"
+                      ? "打开文件库"
+                      : link.id === "ask"
+                        ? "去全域问答"
+                        : "进入运营后台"}
                   </Link>
                 ))}
               </div>
@@ -1540,8 +1537,6 @@ function FrontstageShell({ active, title, eyebrow, initialSnapshot, children }: 
   const auth = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const { snapshot } = usePlatformSnapshot(initialSnapshot);
-  const pendingCount = snapshot.tasks.filter((task) => task.status !== "ready" && task.status !== "failed").length;
   const currentUser = auth.user?.display_name || auth.user?.username || workspaceProfile.currentUser;
   const userInitial = currentUser.trim().slice(0, 1) || "用";
   const roleLabel = auth.user?.is_admin ? "管理员" : "成员";
@@ -1560,7 +1555,6 @@ function FrontstageShell({ active, title, eyebrow, initialSnapshot, children }: 
     <div className="ux-shell">
       <aside className="ux-sidebar">
         <Link href="/" className="ux-brand" aria-label="返回官网"><Logo size={30} /></Link>
-        <Link className="ux-sidebar-action" href="/app/templates">新建场景</Link>
         <nav className="ux-nav" aria-label="前台工作区导航">
           {workspaceNav.map((item) => {
             const isActive = active === item.href || (item.href !== "/app" && active.startsWith(item.href));
@@ -1585,10 +1579,6 @@ function FrontstageShell({ active, title, eyebrow, initialSnapshot, children }: 
             <input placeholder="搜索场景、资料、答案、任务..." />
           </label>
           <div className="ux-header-actions">
-            <Link className="ux-header-link" href="/app/tasks">
-              <span>待处理</span>
-              <strong>{pendingCount}</strong>
-            </Link>
             {auth.user?.is_admin ? <Link className="ux-header-link" href="/admin">运营后台</Link> : null}
             <NotificationBell />
             <ThemeToggle />
@@ -1645,8 +1635,8 @@ function formatUserScope(user: { organization_id?: string; team_ids?: string[] }
 function formatOrganizationName(id?: string) {
   if (!id) return "当前组织";
   const map: Record<string, string> = {
-    "org-main": "赋范企业组织",
-    "org_companybrain": "赋范企业组织"
+    "org-main": "企业组织",
+    "org_companybrain": "企业组织"
   };
   return map[id] ?? id;
 }
@@ -1699,24 +1689,6 @@ function PanelTitle({ title, actionHref, actionLabel }: { title: string; actionH
       <Link href={actionHref}>{actionLabel}</Link>
     </div>
   );
-}
-
-function KpiCard({ label, value, helper, href }: { label: string; value: string; helper: string; href?: string }) {
-  const content = (
-    <>
-      <span>{label}</span>
-      <b>{value}</b>
-      <small>{helper}</small>
-    </>
-  );
-  if (href) {
-    return (
-      <Link className="ux-kpi home-metric-card" href={href} aria-label={`${label}：${value}，${helper}`}>
-        {content}
-      </Link>
-    );
-  }
-  return <article className="ux-kpi">{content}</article>;
 }
 
 function Pills({ items }: { items: string[] }) {

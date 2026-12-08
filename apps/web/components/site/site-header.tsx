@@ -6,8 +6,7 @@ import { Logo } from "./logo";
 import { ThemeToggle } from "../theme-provider";
 
 const links = [
-  { href: "#scenarios", label: "解决方案" },
-  { href: "#guide", label: "场景推荐" },
+  { href: "#capabilities", label: "核心能力" },
   { href: "#stages", label: "产品架构" },
   { href: "#approach", label: "产品原则" }
 ];

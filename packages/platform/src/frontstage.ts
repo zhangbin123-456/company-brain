@@ -98,7 +98,7 @@ export type WorkspaceProfile = {
 };
 
 export type WorkspaceNavItem = {
-  label: "应用总览" | "全域问答" | "方案模板" | "业务场景" | "处理任务" | "知识资产" | "空间设置";
+  label: "应用总览" | "全域问答" | "文件库" | "账号与权限";
   href: string;
   description: string;
 };
@@ -184,20 +184,18 @@ export const frontstageNav: FrontstageNavItem[] = [
 ];
 
 export const workspaceProfile: WorkspaceProfile = {
-  organizationName: "赋范",
-  workspaceName: "企业知识应用工作区",
-  currentUser: "木羽",
-  role: "产品负责人",
+  organizationName: "企业组织",
+  workspaceName: "企业知识中台",
+  currentUser: "当前用户",
+  role: "成员",
   plan: "企业版"
 };
 
 export const workspaceNav: WorkspaceNavItem[] = [
-  { label: "应用总览", href: "/app", description: "查看可用场景、待处理资料和常用入口。" },
-  { label: "全域问答", href: "/app/ask", description: "从统一入口追问已有知识资产和业务场景。" },
-  { label: "方案模板", href: "/app/templates", description: "从最佳实践模板创建可落地的知识应用。" },
-  { label: "业务场景", href: "/app/scenarios", description: "管理个人、团队和公司级知识应用。" },
-  { label: "处理任务", href: "/app/tasks", description: "跟踪资料接入、后台入库、复核和发布进度。" },
-  { label: "知识资产", href: "/app/knowledge", description: "浏览沉淀出的知识条目、证据、图谱和业务成品。" }
+  { label: "应用总览", href: "/app", description: "查看常用入口并直接向公司大脑提问。" },
+  { label: "全域问答", href: "/app/ask", description: "多轮对话追问公司知识，答案始终带出处。" },
+  { label: "文件库", href: "/app/library", description: "上传资料并选择权限，审核通过后即可问答。" },
+  { label: "账号与权限", href: "/app/settings", description: "查看账号的团队归属与知识访问边界。" }
 ];
 
 export const scenarioLifecycle: ScenarioLifecycleStage[] = [
