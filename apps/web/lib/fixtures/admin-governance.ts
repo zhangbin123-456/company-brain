@@ -158,7 +158,6 @@ export const adminIntegrationSettings: AdminIntegrationSettings = {
     }
   ],
   modules: [
-    { id: "nano-brain", label: "Gbrain 服务", base_url: "http://127.0.0.1:8100", status: "unknown", service: "nano-brain", required_env: ["RAG_INTERNAL_TOKEN", "NANO_BRAIN_HTTP_URL"], role: "编译式知识组织、知识页导航、事实沉淀" },
     { id: "traditional-rag", label: "Naive RAG 服务", base_url: "http://127.0.0.1:8101", status: "unknown", service: "traditional-rag", required_env: ["RAG_INTERNAL_TOKEN", "TRADITIONAL_RAG_HTTP_URL"], role: "文档切片、向量检索、证据型问答" },
     { id: "graph-rag", label: "GraphRAG 服务", base_url: "http://127.0.0.1:8102", status: "unknown", service: "graph-rag", required_env: ["RAG_INTERNAL_TOKEN", "GRAPH_RAG_HTTP_URL"], role: "实体关系、风险链路、多跳图谱检索" }
   ],
@@ -172,7 +171,6 @@ export const adminIntegrationSettings: AdminIntegrationSettings = {
     { label: "文档存储目录", value: ".traditional-rag-storage", impact: "保存上传文件、MinerU 结果和抽取图片" }
   ],
   engine_retrieval: [
-    { engine: "Gbrain", label: "Gbrain", topK: null, source: "default", min: 1, max: 30, default_hint: "未设置时各检索路径用各自默认：全域召回 4 / 召回验证 3 / 场景问答 5", minScore: null, minScoreSource: "default", minScoreMin: 0, minScoreMax: 1, supportsMinScore: false, mode: null, modeSource: "default", modeOptions: ["auto", "local", "global", "hybrid", "naive", "mix"], chunkTopK: null, chunkTopKSource: "default", chunkTopKMin: 1, chunkTopKMax: 200, maxTotalTokens: null, maxTotalTokensSource: "default", maxTotalTokensMin: 1, maxTotalTokensMax: 100000, enableRerank: null, enableRerankSource: "default", supportsGraphRetrieval: false, linkDepth: null, linkDepthSource: "default", linkDepthMin: 1, linkDepthMax: 2, supportsLinkDepth: true },
     { engine: "Naive RAG", label: "Naive RAG", topK: null, source: "default", min: 1, max: 30, default_hint: "未设置时各检索路径用各自默认：全域召回 4 / 召回验证 3 / 场景问答 5", minScore: null, minScoreSource: "default", minScoreMin: 0, minScoreMax: 1, supportsMinScore: true, mode: null, modeSource: "default", modeOptions: ["auto", "local", "global", "hybrid", "naive", "mix"], chunkTopK: null, chunkTopKSource: "default", chunkTopKMin: 1, chunkTopKMax: 200, maxTotalTokens: null, maxTotalTokensSource: "default", maxTotalTokensMin: 1, maxTotalTokensMax: 100000, enableRerank: null, enableRerankSource: "default", supportsGraphRetrieval: false, linkDepth: null, linkDepthSource: "default", linkDepthMin: 1, linkDepthMax: 2, supportsLinkDepth: false },
     { engine: "GraphRAG", label: "GraphRAG", topK: null, source: "default", min: 1, max: 30, default_hint: "未设置时各检索路径用各自默认：全域召回 4 / 召回验证 3 / 场景问答 5", minScore: null, minScoreSource: "default", minScoreMin: 0, minScoreMax: 1, supportsMinScore: false, mode: null, modeSource: "default", modeOptions: ["auto", "local", "global", "hybrid", "naive", "mix"], chunkTopK: null, chunkTopKSource: "default", chunkTopKMin: 1, chunkTopKMax: 200, maxTotalTokens: null, maxTotalTokensSource: "default", maxTotalTokensMin: 1, maxTotalTokensMax: 100000, enableRerank: null, enableRerankSource: "default", supportsGraphRetrieval: true, linkDepth: null, linkDepthSource: "default", linkDepthMin: 1, linkDepthMax: 2, supportsLinkDepth: false }
   ]

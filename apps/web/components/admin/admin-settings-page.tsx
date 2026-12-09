@@ -421,7 +421,7 @@ export function AdminSettingsPage({ initialSettings }: { initialSettings?: Admin
       <section className="settings-section">
         <div className="settings-section-title">
           <h2>RAG 模块健康</h2>
-          <p>后台负责把前台场景分发到 Gbrain、Naive RAG 和 GraphRAG 三条真实入库与检索链路。</p>
+          <p>后台负责把前台场景分发到 Naive RAG 和 GraphRAG 两条真实入库与检索链路。</p>
         </div>
         <div className="settings-service-list">
           {settings.modules.map((module) => (
@@ -544,19 +544,6 @@ export function AdminSettingsPage({ initialSettings }: { initialSettings?: Admin
           <p>按引擎覆盖检索召回数量（TopK，1～30）；Naive RAG 额外可设引用相对强度阈值（0～1，归一化 RRF 过滤弱引用，仅该引擎有此层）。留空=用各检索路径默认值，均不影响平台重排层。</p>
         </div>
         <div className="settings-policy-list">
-          <div className="settings-policy-toolbar">
-            {!editingEngines ? (
-              <button type="button" onClick={startEditEngines}>编辑</button>
-            ) : (
-              <>
-                <button type="button" onClick={resetEngines} disabled={engineSaving}>恢复默认</button>
-                <button type="button" onClick={cancelEditEngines} disabled={engineSaving}>取消</button>
-                <button type="button" onClick={saveEngines} disabled={engineSaving}>
-                  {engineSaving ? "保存中..." : "保存"}
-                </button>
-              </>
-            )}
-          </div>
           {engineError ? <div className="settings-policy-error">{engineError}</div> : null}
           {settings.engine_retrieval.map((item) => {
             if (editingEngines) {

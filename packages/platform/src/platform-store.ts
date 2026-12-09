@@ -1853,7 +1853,7 @@ const RUNTIME_CONFIG_FIELDS: RuntimeConfigField[] = [
   {
     key: "sourceFanout",
     label: "检索来源数上限",
-    impact: "全域问答一次最多检索几个逐源引擎来源（Gbrain/GraphRAG，去重后）；Naive 走全量单次全局检索，不受此限",
+    impact: "全域问答一次最多检索几个逐源引擎来源（GraphRAG，去重后）；Naive 走全量单次全局检索，不受此限",
     envName: "FF_GLOBAL_SOURCE_FANOUT",
     defaultValue: 8,
     min: 1,
@@ -2254,7 +2254,7 @@ export async function updateEngineRetrievalConfig(
 export async function getAdminIntegrationSettings(user: StoreUser): Promise<AdminIntegrationSettings | null> {
   if (!isValidAdminCaller(user)) return null;
   const now = new Date().toISOString();
-  const moduleHealth = await Promise.all((["Gbrain", "Naive RAG", "GraphRAG"] as AdminRagEngine[]).map(async (engine) => {
+  const moduleHealth = await Promise.all((["Naive RAG", "GraphRAG"] as AdminRagEngine[]).map(async (engine) => {
         try {
           return await defaultCheckAdminModuleHealth(engine);
         } catch {
@@ -2262,15 +2262,6 @@ export async function getAdminIntegrationSettings(user: StoreUser): Promise<Admi
         }
       }));
   const modules: AdminIntegrationSettings["modules"] = [
-    {
-      id: "nano-brain",
-      label: "Gbrain 服务",
-      base_url: moduleBaseUrl("Gbrain"),
-      status: serviceStatus(moduleHealth.find((item) => item.id === "Gbrain")?.status),
-      service: "nano-brain",
-      required_env: ["RAG_INTERNAL_TOKEN", "NANO_BRAIN_HTTP_URL"],
-      role: "编译式知识组织、知识页导航、事实沉淀"
-    },
     {
       id: "traditional-rag",
       label: "Naive RAG 服务",
@@ -2360,7 +2351,7 @@ export async function getAdminIntegrationSettings(user: StoreUser): Promise<Admi
       {
         label: "真实入库模式",
         value: shouldUseRealRagModules() ? "真实模块" : "本地回放",
-        impact: "决定后台确认入库时是否调用 Gbrain / Naive RAG / GraphRAG 服务"
+        impact: "决定后台确认入库时是否调用 Naive RAG / GraphRAG 服务"
       },
       {
         label: "文档存储目录",
@@ -2379,7 +2370,7 @@ export async function getAdminIntegrationSettings(user: StoreUser): Promise<Admi
         };
       })
     ],
-    engine_retrieval: (["Gbrain", "Naive RAG", "GraphRAG"] as const).map((engine) => {
+    engine_retrieval: (["Naive RAG", "GraphRAG"] as const).map((engine) => {
       const rawTopK = db.engineRetrievalConfig?.[engine]?.topK;
       const hasOverride =
         typeof rawTopK === "number" &&
@@ -2406,15 +2397,8 @@ export async function getAdminIntegrationSettings(user: StoreUser): Promise<Admi
       const hasMaxTotalTokens = maxTotalTokensVal !== undefined;
       const enableRerankVal = supportsGraphRetrieval ? getEngineEnableRerank(db, engine) : undefined;
       const hasEnableRerank = enableRerankVal !== undefined;
-      // P34 T-LINKDEPTH: 互链深度仅 GBrain 有邻域可扩展 → 仅它 supportsLinkDepth，前端只对它显示该输入。
-      const supportsLinkDepth = engine === "Gbrain";
-      const rawLinkDepth = supportsLinkDepth ? db.engineRetrievalConfig?.[engine]?.linkDepth : undefined;
-      const hasLinkDepth =
-        typeof rawLinkDepth === "number" &&
-        Number.isFinite(rawLinkDepth) &&
-        Number.isInteger(rawLinkDepth) &&
-        rawLinkDepth >= ENGINE_LINK_DEPTH_MIN &&
-        rawLinkDepth <= ENGINE_LINK_DEPTH_MAX;
+      // 互链深度为已移除的 Gbrain 引擎专属参数：保留字段恒为 null，前端不再显示该输入。
+      const supportsLinkDepth = false as const;
       return {
         engine,
         label: engine,
@@ -2442,8 +2426,8 @@ export async function getAdminIntegrationSettings(user: StoreUser): Promise<Admi
         enableRerank: supportsGraphRetrieval && hasEnableRerank ? enableRerankVal : null,
         enableRerankSource: supportsGraphRetrieval && hasEnableRerank ? ("db" as const) : ("default" as const),
         supportsGraphRetrieval,
-        linkDepth: supportsLinkDepth && hasLinkDepth ? (rawLinkDepth as number) : null,
-        linkDepthSource: supportsLinkDepth && hasLinkDepth ? ("db" as const) : ("default" as const),
+        linkDepth: null,
+        linkDepthSource: "default",
         linkDepthMin: ENGINE_LINK_DEPTH_MIN,
         linkDepthMax: ENGINE_LINK_DEPTH_MAX,
         supportsLinkDepth
