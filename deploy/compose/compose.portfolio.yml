@@ -216,6 +216,25 @@ services:
       RAG_INTERNAL_TOKEN: ${RAG_INTERNAL_TOKEN:?set RAG_INTERNAL_TOKEN}
       TRADITIONAL_RAG_HTTP_URL: http://traditional-rag:8101
       GRAPH_RAG_HTTP_URL: http://graph-rag:8102
+      # 接入状态展示：/admin/settings 在 web 容器内读 process.env 判断配置状态，
+      # 必须与真实接入配置一致（密钥值只用于生成脱敏指纹，不外显）。
+      AGENT_PROVIDER: ${AGENT_PROVIDER:-openai-compatible}
+      AGENT_BASE_URL: ${AGENT_BASE_URL:?set AGENT_BASE_URL}
+      AGENT_API_KEY: ${AGENT_API_KEY:?set AGENT_API_KEY}
+      AGENT_MODEL: ${AGENT_MODEL:?set AGENT_MODEL}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-openai-compatible}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:?set EMBEDDING_BASE_URL}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:?set EMBEDDING_API_KEY}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-qwen/qwen3-embedding-8b}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1024}
+      RERANK_BASE_URL: ${RERANK_BASE_URL:-}
+      RERANK_MODEL: ${RERANK_MODEL:-qwen3-rerank}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      MINERU_BASE_URL: ${MINERU_BASE_URL:-https://mineru.net}
+      MINERU_API_KEY: ${MINERU_API_KEY:-}
+      IDENTITY_DATABASE_URL: postgresql://ff_identity_app:${IDENTITY_APP_PASSWORD}@postgres:5432/platform_identity_db
+      TRADITIONAL_RAG_DATABASE_URL: postgresql://ff_traditional_app:${TRADITIONAL_APP_PASSWORD}@postgres:5432/traditional_rag_db
+      GRAPH_RAG_DATABASE_URL: postgresql://ff_graph_app:${GRAPH_APP_PASSWORD}@postgres:5432/graph_rag_db
       FF_DEPLOY_MODE: production
     depends_on:
       api: {condition: service_started}
