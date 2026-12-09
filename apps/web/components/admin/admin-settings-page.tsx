@@ -717,5 +717,8 @@ function StatusDot({ status }: { status: "ok" | "error" | "unknown" }) {
 function formatCheckedAt(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("zh-CN", { hour12: false });
+  // 用 UTC 手工格式化：Node（服务端）与浏览器（客户端）的时区和 ICU 不同，
+  // 若用 toLocaleString 会在水合时产生文本不一致（React #418）。UTC 输出两端完全一致。
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getUTCFullYear()}/${pad(date.getUTCMonth() + 1)}/${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())} UTC`;
 }
