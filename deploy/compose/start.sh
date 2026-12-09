@@ -11,6 +11,27 @@ if [ ! -f "$env_file" ]; then
   exit 2
 fi
 
+# 拒绝模板占位值：防止用 .env.example 原样启动（与 up.sh 同一检查口径）。
+require_real_value() {
+  key=$1
+  value=$(sed -n "s/^${key}=//p" "$env_file" | tail -n 1)
+  case "$value" in
+    ''|*CHANGE_ME*|change-me-internal-token|*'<'*|*'>'*)
+      echo "Refusing to start: replace $key in $env_file" >&2
+      exit 2
+      ;;
+  esac
+}
+
+for key in \
+  POSTGRES_BOOTSTRAP_PASSWORD POSTGRES_MIGRATOR_PASSWORD \
+  IDENTITY_APP_PASSWORD PLATFORM_APP_PASSWORD AGENT_APP_PASSWORD \
+  TRADITIONAL_APP_PASSWORD GRAPH_APP_PASSWORD ADMIN_PASSWORD NEO4J_PASSWORD \
+  RAG_INTERNAL_TOKEN EMBEDDING_API_KEY AGENT_API_KEY
+do
+  require_real_value "$key"
+done
+
 echo "Building and starting the portfolio stack (7 services + migrate)..."
 docker compose \
   --project-name "$project_name" \

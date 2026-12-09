@@ -1,527 +1,147 @@
-# FF-CompanyBrain 顶层架构
+# 架构设计
 
-版本：v0.1
-状态：草案
-范围：平台级架构骨架，不展开各 RAG 模块内部目录。
-
----
-
-## 1. 核心原则
-
-FF-CompanyBrain 是一个多知识库链路平台，而不是单一 RAG 项目。
-
-系统包含三条相互独立的知识库链路：
-
-```txt
-传统 RAG
-GraphRAG
-Nano Brain
-```
-
-三条链路共享：
-
-- 用户身份。
-- 是否管理员。
-- 唯一前端入口。
-- 统一后端入口。
-- Agent 会话入口。
-
-三条链路不共享：
-
-- 原始文档。
-- 上传链路。
-- 处理链路。
-- 检索链路。
-- 维护链路。
-- 模块内部权限模型。
-- 模块内部数据结构。
+版本：v1.0（求职版）
+范围：7 服务拓扑、数据模型、核心流程、权限模型与关键设计决策。
 
 ---
 
-## 2. 管理员原则
+## 1. 设计原则
 
-系统只有一个管理员层级。
+1. **模块自治**：审核状态机、权限过滤在 RAG 模块内闭环；平台层只做认证、`UserContext` 注入与动作转发，不直接操作模块数据库。
+2. **真值分离**：文件库真值在平台 `portfolio_files` 表；模块内 document 状态由 `review_document` 自治同步，双方以 document id 关联。
+3. **上传即待审**：新上传只进 traditional-rag，解析完成后 `awaiting_review`——对所有人（含上传者）不可检索；通过审核才归位可见。
+4. **权限过滤在 SQL**：不依赖前端隐藏入口；模块 core 的 `build_scope_filters` 被三路召回与结构化检索共用。
+5. **模型供应商不写死**：embedding / LLM / rerank 全走 env base_url，密钥只进本地 `.env`。
 
-管理员拥有对所有知识库链路的完整管理权限，包括：
+## 2. 服务拓扑
 
-- 管理传统 RAG 的知识库、文档、索引和维护任务。
-- 管理 GraphRAG 的文档、实体、关系、图谱和维护任务。
-- 管理 Nano Brain 的私有 source、公共 source、事实审核、知识图谱和 dream 任务。
-- 管理用户。
-- 管理系统配置。
+```mermaid
+flowchart LR
+    U[浏览器] --> W[web :3000]
+    W -->|HTTP /api/*| A[api :3001]
+    W -->|SSE 对话| AG[agent-gateway :3002]
 
-系统不设计：
+    A --> ID[(platform_identity_db)]
+    A --> PL[(platform_core_db)]
+    A -->|x-ff-* 内部 headers| T[traditional-rag :8101]
+    A -->|x-ff-* 内部 headers| G[graph-rag :8102]
 
-- 链路管理员。
-- 局部管理员。
-- 分级管理员。
-- 只管理某一个 RAG 模块的管理员。
+    AG --> CK[(agent_gateway_db + langgraph checkpoint)]
+    AG -->|MCP tools| T
+    AG -->|MCP tools| G
 
-普通用户在不同 RAG 模块中可以拥有不同业务权限，但这些权限不构成管理员层级。
-
----
-
-## 3. 顶层目录骨架
-
-```txt
-FF-CompanyBrain/
-  README.md
-
-  docs/
-    ARCHITECTURE.md        # 平台级架构
-
-  apps/
-    web/                   # 唯一前端
-    api/                   # 面向前端的统一后端
-    agent-gateway/         # 面向 Agent 的统一入口
-
-  packages/
-    identity/              # 用户体系
-    gateway/               # 面向 HTTP API 的模块分发
-    contracts/             # 平台与模块之间的契约
-
-  modules/
-    nano-brain/            # Nano Brain 完整链路
-      docs/
-        PRD.md
-        ARCHITECTURE.md
-
-    traditional-rag/       # 传统 RAG 完整链路，Python
-      docs/
-        PRD.md
-        ARCHITECTURE.md
-
-    graph-rag/             # GraphRAG 完整链路，Python
-      docs/
-        PRD.md
-        ARCHITECTURE.md
-
-  infra/                   # 基础设施配置
+    T --> TR[(traditional_rag_db)]
+    G --> GR[(graph_rag_db)]
+    G --> N[(Neo4j)]
 ```
 
-说明：只有完整 RAG 链路模块需要自己的 PRD 和架构文档。普通目录不单独维护 PRD。
+| 服务 | 技术 | 职责 |
+|---|---|---|
+| web | Next.js | 登录/注册、对话、文件库、审核队列、用户管理、设置 |
+| api | Bun + Hono | 认证、文件/审核/团队路由、模块 HTTP 转发 |
+| agent-gateway | Bun + LangGraph TS | 会话管理、SSE 流式、MCP 工具路由（active_module） |
+| traditional-rag | Python FastAPI | 文档解析、chunk、embedding、混合检索、表格查询、审核状态机 |
+| graph-rag | Python FastAPI + LightRAG | 实体/关系抽取、图谱构建、多跳检索 |
+| postgres | pgvector/pgvector | 单实例 5 库（见下） |
+| neo4j | Neo4j + APOC | 图谱存储 |
 
----
+所有宿主机端口只绑定 `127.0.0.1`；服务间只走 Compose 内部网络。
 
-## 4. 顶层分层
+## 3. 数据库划分
 
-```txt
-前端层
-  → apps/web
+一个 PostgreSQL 实例、5 个 database 隔离，各库由独立最小权限角色连接：
 
-统一后端层
-  → apps/api
+| database | 角色 | 内容 |
+|---|---|---|
+| `platform_identity_db` | ff_identity_app | users / teams / organizations / user_team_memberships / sessions |
+| `platform_core_db` | ff_platform_app | portfolio_files（文件库真值） |
+| `agent_gateway_db` | ff_agent_app | 会话 / 消息 / trace；checkpoint 存 langgraph schema |
+| `traditional_rag_db` | ff_traditional_app | traditional_sources / documents / jobs / chunks / tables / table_rows |
+| `graph_rag_db` | ff_graph_app | graph_sources / documents / KV / doc-status |
 
-Agent 接入层
-  → apps/agent-gateway
+Neo4j 独立：实体、关系、社区（LightRAG workspace 按 source 隔离）。
 
-平台共享层
-  → packages/identity
-  → packages/gateway
-  → packages/contracts
+## 4. 核心流程
 
-RAG 模块层
-  → modules/nano-brain
-  → modules/traditional-rag
-  → modules/graph-rag
+### 4.1 上传 → 审核 → 归位 → 检索
 
-基础设施层
-  → infra
+```mermaid
+sequenceDiagram
+    participant U as 用户
+    participant P as 平台 files API
+    participant T as traditional-rag
+    participant A as 管理员
+
+    U->>P: POST /files（multipart + visibility）
+    P->>P: portfolio_files 登记（visibility / team_id 定格）
+    P->>T: POST /traditional/documents（用户 private source）
+    T->>T: 解析 → chunk/表格 → embedding（异步 job）
+    T->>T: status=awaiting_review（检索不可见，含上传者）
+    A->>P: POST /files/:id/review {action, note?}
+    P->>T: review_document(document_id, action, target_source_id)
+    T->>T: approve：归位（private/team→team-<team_id>/company→public）+ status=ready
+    T->>T: reject：status=rejected + review_note
+    P->>P: 同步 review_status / reject_reason
+    U->>T: 检索仅命中 status='ready' 且可见范围内的文档
 ```
 
----
+- 归位目标由**文件记录**计算：private → 上传时 private source；team → **上传时定格 `team_id`** 的 team source；company → public source。不随上传者/审核者当前团队漂移。
+- team source 幂等创建（`create_team_source`，id 固定 `team-<team_id>`），仅管理员（平台层）可调。
+- 驳回必须带原因；驳回后重传同内容文件走新建路径（content_hash 去重排除 rejected），不可复活被驳文档。
 
-## 5. 前端设计
+### 4.2 对话链路
 
-系统只有一个前端仓库：
+```mermaid
+sequenceDiagram
+    participant U as 用户（/app/ask）
+    participant W as web relay
+    participant AG as agent-gateway
+    participant M as traditional/graph MCP
 
-```txt
-apps/web
+    U->>W: 新建会话（scope + active_module）
+    W->>AG: 创建 thread（SSE）
+    U->>W: 追问
+    W->>AG: /agent/conversations/:id/stream
+    AG->>M: MCP tools（search / graph query，注入用户权限上下文）
+    M-->>AG: 证据（chunks + 引用 / 实体关系路径）
+    AG-->>W: SSE 流式答案 + citations
 ```
 
-技术栈：Next.js。
+- 会话记忆：LangGraph checkpoint（agent_gateway_db）。
+- `active_module` 三值：global（自动）/ traditional-rag / graph-rag；scope 三值：private / team / company，与会话绑定后锁定。
 
-前端根据登录用户身份展示不同面板：
+## 5. 权限模型
 
-```txt
-普通用户面板
-管理员面板
-```
+| 可见性 | 谁可检索 | 过滤位置 |
+|---|---|---|
+| private | 仅 owner（+admin） | `owner_user_id = 用户` |
+| team | 同 team_id 成员（+admin） | `team_id ∈ 用户 teamIds` |
+| company（public source） | 全员 | 无额外条件 |
+| admin | 全见 | 跳过可见性条件 |
 
-前端还需要支持用户选择当前对话使用的 RAG 模块：
+- 身份链：web 登录 → api 校验 Bearer → gateway 注入 `x-ff-user-id` / `x-ff-username` / `x-ff-is-admin` / `x-ff-team-ids` → 模块 `require_internal_user` 校验 `x-ff-internal-token` + 解析上下文。
+- 用户单团队（每用户一行 membership）；换团队为替换语义（事务 DELETE + INSERT），管理员操作，立即生效。
+- 列表过滤（平台 `listFiles`）与检索过滤（模块 SQL）双重兜底：待审文件不泄露给非 owner；`status='ready'` 条件覆盖三路召回与结构化表格路径。
 
-```txt
-传统 RAG
-GraphRAG
-Nano Brain
-```
+## 6. 关键设计决策
 
-用户选择模块后，Agent 会话绑定该模块。
+1. **审核状态机放 traditional-rag**：文档生命周期（uploaded → processing → awaiting_review → ready/rejected/archived）与检索过滤同库同模块，任何入口都无法绕过状态条件。
+2. **文件库真值放平台库**：visibility / team_id / review_status / reject_reason 的列表展示、审核队列不需要模块 join；模块侧以 document id 关联。
+3. **team_id 上传时定格**：换团队后自动失去原团队文件访问；待审文件归位不随审核时团队漂移（Review Focus #3）。
+4. **新上传只进 traditional-rag**：graph-rag 面向预置的图谱演示数据，避免上传链路与图谱抽取的双重审核复杂度。
+5. **MCP 只读工具 + 进程级隔离**：agent-gateway 按用户会话启动 MCP 子进程并注入权限上下文，检索工具不复制模块业务逻辑。
 
-第一阶段不做跨模块智能路由，也不做跨模块结果融合。
+## 7. 接口契约
 
----
+- 平台 → 模块 HTTP：内部 headers（见 §5），统一由 `packages/gateway` 注入；模块路由前缀 `/traditional/*`、`/graph/*` 经 api 转发。
+- Agent → 模块：MCP stdio，环境变量 `FF_USER_ID` / `FF_TEAM_IDS` / `*_MCP_TOKEN`。
+- `ModuleId = 'traditional-rag' | 'graph-rag'`（contracts）。
+- 文件 API：`POST /files`（multipart + visibility）、`GET /files`、`POST /files/:id/review`；团队 API：`GET /teams`、`GET /admin/users`、`PUT /admin/users/:userId/team`。
 
-## 6. 后端 API 设计
-
-统一后端入口位于：
-
-```txt
-apps/api
-```
-
-技术栈：Bun / TypeScript。
-
-包管理：Bun workspaces。
-
-HTTP 框架：Hono。
-
-职责：
-
-- 处理前端请求。
-- 获取当前用户身份。
-- 判断是否管理员。
-- 调用平台 gateway。
-- 将请求分发给对应 RAG 模块。
-
-禁止：
-
-- 直接操作 RAG 模块数据库。
-- 绕过 RAG 模块内部权限。
-- 在 API 层实现具体检索逻辑。
-- 在 API 层混合不同 RAG 模块的业务数据。
-
----
-
-## 7. Agent Gateway 设计
-
-Agent Gateway 位于：
+## 8. 本地端口
 
 ```txt
-apps/agent-gateway
+web :3000   api :3001   agent-gateway :3002
+traditional-rag :8101   graph-rag :8102
+postgres 宿主 127.0.0.1:55432   neo4j 127.0.0.1:7474 / bolt 7687
 ```
-
-Agent 层后续将基于 LangChain 设计。第一阶段暂不展开 Agent Gateway 的完整实现，优先保证底层知识库服务可用。
-
-第一阶段只保留以下边界：
-
-- 各 RAG 模块必须提供 MCP Server。
-- Agent 层未来通过 MCP Server 调用各 RAG 模块。
-- Agent 层不直接访问模块数据库。
-- Agent 层不绕过模块内部权限。
-- Agent 调用审计第一阶段不做。
-
-Agent 会话、工具选择、模块切换、上下文管理等问题后续在 LangChain 方案中统一设计。
-
----
-
-## 8. RAG 模块接口原则
-
-每个 RAG 模块对外提供两类正式接口：
-
-```txt
-HTTP API      # 给传统前后端使用
-MCP Server    # 给 Agent 使用
-```
-
-不要求提供 CLI。
-
-CLI 可以作为开发调试工具存在，但不作为产品接口，也不作为第一阶段要求。
-
-每个模块内部必须保证：
-
-```txt
-模块核心服务
-  → HTTP API
-  → MCP Server
-```
-
-HTTP API 和 MCP Server 必须调用同一套模块核心服务，不能各自实现业务逻辑。
-
----
-
-## 9. RAG 模块边界
-
-### 9.1 Nano Brain
-
-位置：
-
-```txt
-modules/nano-brain
-```
-
-职责：
-
-- 私有 source。
-- 公共 source。
-- page pipeline。
-- chunk。
-- embedding。
-- 知识图谱。
-- 事实提交与审核。
-- dream。
-- Nano Brain 内部权限。
-
-运行时建议：TypeScript。
-
-数据库建议：PostgreSQL + pgvector。
-
-### 9.2 传统 RAG
-
-位置：
-
-```txt
-modules/traditional-rag
-```
-
-职责：
-
-- 文档上传。
-- 文档解析。
-- chunk。
-- embedding。
-- 向量检索。
-- 问答。
-- 传统 RAG 内部权限。
-
-运行时：Python。
-
-服务框架建议：FastAPI。
-
-数据库不做统一要求，可根据传统 RAG 链路需要独立选择。
-
-### 9.3 GraphRAG
-
-位置：
-
-```txt
-modules/graph-rag
-```
-
-职责：
-
-- 文档上传。
-- 实体抽取。
-- 关系抽取。
-- 图谱构建。
-- 社区摘要。
-- 图谱增强检索。
-- GraphRAG 内部权限。
-
-运行时：Python。
-
-服务框架建议：FastAPI。
-
-数据库不做统一要求，可根据 GraphRAG 链路需要独立选择。
-
----
-
-## 10. packages 职责
-
-### 10.1 identity
-
-位置：
-
-```txt
-packages/identity
-```
-
-职责：
-
-- 用户注册。
-- 登录认证。
-- 会话。
-- 管理员标记。
-- 当前用户上下文。
-
-不负责：
-
-- Nano Brain source 权限。
-- 传统 RAG collection 权限。
-- GraphRAG 图谱权限。
-
-### 10.2 gateway
-
-位置：
-
-```txt
-packages/gateway
-```
-
-职责：
-
-- 面向 HTTP API 的模块分发。
-- 根据目标模块调用对应 RAG 模块 HTTP API。
-- 归一化基础响应格式。
-
-不负责：
-
-- 自动选择模块。
-- 跨模块检索融合。
-- 直接访问模块数据库。
-
-### 10.3 contracts
-
-位置：
-
-```txt
-packages/contracts
-```
-
-职责：
-
-- 用户上下文类型。
-- 模块标识。
-- 基础请求和响应类型。
-- 模块健康状态类型。
-- Agent 会话中的 active_module 类型。
-
-contracts 只能定义薄契约，不能把三条 RAG 链路强行抽象成同一种内部模型。
-
----
-
-## 11. 调用链路
-
-### 11.1 前端链路
-
-```txt
-apps/web
-  → apps/api
-  → packages/identity
-  → packages/gateway
-  → RAG 模块 HTTP API
-```
-
-### 11.2 Agent 链路
-
-```txt
-Agent
-  → apps/agent-gateway
-  → 根据 active_module 选择模块
-  → RAG 模块 MCP Server
-```
-
----
-
-## 12. 共享 embedding 配置
-
-embedding 配置属于平台级共享配置，后续传统 RAG、GraphRAG 和 Nano Brain 都应优先读取同一组环境变量：
-
-```txt
-EMBEDDING_PROVIDER=openai-compatible
-EMBEDDING_BASE_URL=https://openrouter.ai/api/v1
-EMBEDDING_API_KEY=<secret>
-EMBEDDING_MODEL=qwen/qwen3-embedding-8b
-```
-
-要求：
-
-- `EMBEDDING_API_KEY` 只能写入本地 `.env` 或部署环境变量，禁止提交到 Git。
-- `.env.example` 只保留占位符。
-- 各 RAG 模块不得硬编码 embedding 模型和密钥。
-- 各 RAG 模块可以有自己的数据库，但 embedding provider 配置默认共享。
-
----
-
-## 13. 数据库原则
-
-平台不强制所有 RAG 模块使用同一种数据库。
-
-第一阶段采用一个 PostgreSQL 实例、多 database 隔离。项目需要提供本地初始化脚本，用于创建 database、启用必要扩展并写入基础配置。
-
-首个管理员通过启动脚本创建，脚本从环境变量或交互输入读取用户名和密码。
-
-数据库划分：
-
-```txt
-platform_identity_db
-nano_brain_db
-traditional_rag_db     # 第一阶段仅预留
-graph_rag_db           # 第一阶段仅预留
-```
-
-原则：
-
-- 用户体系和平台层使用独立 database。
-- Nano Brain 使用独立 database，建议 PostgreSQL + pgvector。
-- 传统 RAG 可以根据需要使用 PostgreSQL、向量数据库或其他存储。
-- GraphRAG 可以根据需要使用图数据库、关系型数据库、向量数据库或组合存储。
-- 统一 API、Agent Gateway 和 packages 不允许依赖某个模块的具体数据库实现。
-- RAG 模块只能通过 HTTP API 和 MCP Server 对外暴露能力。
-
----
-
-## 14. 第一阶段范围
-
-第一阶段采用纯本地进程运行，不引入 Docker Compose 或云部署作为必需条件。
-
-第一阶段只实现 Nano Brain 完整链路。传统 RAG 和 GraphRAG 只保留模块目录、文档位置和接口边界，不实现完整业务。
-
-Nano Brain 第一阶段只支持 Markdown 上传。上传后采用同步处理：立即执行 page pipeline、chunk、embedding、权限校验和必要的检索索引更新。embedding 服务第一阶段使用 OpenRouter 的 OpenAI-compatible API，模型通过共享环境变量配置。
-
-第一阶段用户体系采用最简单的用户名密码机制，只满足最小登录、识别当前用户、识别是否管理员的需求。首个管理员通过启动脚本创建。
-
-密码必须使用 bcrypt 或 argon2 存储，禁止明文保存。前端登录后使用 Bearer Token 访问后端 API。
-
-第一阶段不做：
-
-- CLI 产品接口。
-- 跨模块自动路由。
-- 跨模块检索结果融合。
-- Agent 调用审计。
-- 多层管理员。
-- 链路管理员。
-- 每个普通目录的 PRD。
-- 复杂模块编排。
-- 传统 RAG 完整实现。
-- GraphRAG 完整实现。
-
----
-
-## 15. 第一阶段目标
-
-第一阶段目标是搭建平台骨架，并打通 Nano Brain 的纵向链路：
-
-```txt
-用户登录
-  → 进入前端
-  → 选择 Nano Brain
-  → 上传 Markdown
-  → page pipeline
-  → chunk
-  → embedding
-  → 检索
-  → Agent 通过 Nano Brain MCP 工具问答
-```
-
-传统 RAG 和 GraphRAG 在第一阶段只需要保留模块位置和接口边界，不要求完整实现。
-
-第一阶段服务以纯本地进程启动：
-
-```txt
-apps/web
-apps/api
-modules/nano-brain
-PostgreSQL
-```
-
-Agent Gateway 目录保留，但不作为第一阶段必须跑通的服务。
-
----
-
-## 16. 架构约束
-
-1. 只有一个前端仓库。
-2. 管理员只有一个层级，并拥有所有知识库链路的完整管理权限。
-3. 每个 RAG 模块都是独立完整链路。
-4. 每个 RAG 模块拥有独立上传、处理、检索和维护链路。
-5. 每个 RAG 模块提供 HTTP API 和 MCP Server。
-6. 第一阶段不要求任何模块提供 CLI。
-7. Agent 层后续基于 LangChain 设计，第一阶段优先保证底层知识库服务可用。
-8. RAG 模块内部权限由模块自己判断。
-9. 统一 API 和 Agent Gateway 不允许直接操作模块数据库。
-10. 平台不强制所有 RAG 模块使用同一种数据库。
-11. embedding provider 使用平台级共享环境变量，禁止在代码中硬编码密钥或模型。
-12. 第一阶段采用纯本地进程运行。
-13. 第一阶段只实现 Nano Brain 完整链路。
-14. 第一阶段用户体系采用最简单的用户名密码机制。
