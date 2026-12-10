@@ -847,6 +847,37 @@ export const filesApi = {
       signal,
     });
   },
+  // 预览原始文件：文本类型返回 text，PDF 等二进制返回 blob（text/blob 互斥）。
+  preview: async (token: string, fileId: string, signal?: AbortSignal) => {
+    const response = await fetch(`${platformBaseUrl}/files/${encodeURIComponent(fileId)}/preview`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal,
+    });
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!response.ok) {
+      const data = contentType.includes("application/json") ? await response.json().catch(() => null) : null;
+      const errorBody = data as (Partial<ApiErrorBody> & { detail?: string | Partial<ApiErrorBody> }) | null;
+      const detail = errorBody?.detail;
+      const detailObject = typeof detail === "object" && detail !== null ? detail : null;
+      throw new ApiClientError(
+        response.status,
+        errorBody?.error ?? detailObject?.error ?? `http_${response.status}`,
+        errorBody?.message ?? detailObject?.message ?? (typeof detail === "string" ? detail : `请求失败：HTTP ${response.status}`),
+      );
+    }
+    if (contentType.includes("text/") || contentType.includes("application/json")) {
+      return { contentType, text: await response.text(), blob: null as Blob | null };
+    }
+    return { contentType, text: null as string | null, blob: await response.blob() };
+  },
+  // 预览 docx/xlsx 解析内容（chunks 文本；csv/xlsx 为表格行渲染条目）。
+  previewParsed(token: string, fileId: string, signal?: AbortSignal) {
+    return requestJson<{ preview: { filename: string; chunks: { index: number; text: string }[] } }>(
+      platformBaseUrl,
+      `/files/${encodeURIComponent(fileId)}/preview?parsed=1`,
+      { token, signal },
+    );
+  },
 };
 
 // 团队与用户管理（变更团队仅管理员）。

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Logo } from "../site/logo";
 import { ThemeToggle } from "../theme-provider";
+import { FilePreviewModal } from "./file-preview-modal";
 import { useAuth } from "../../lib/auth-context";
 import { readSseStream, type AgentStreamEvent, filesApi, describeApiError, type FileRecord } from "../../lib/api";
 import {
@@ -1357,6 +1358,7 @@ export function LibraryPage() {
   const [message, setMessage] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("private");
   const [uploading, setUploading] = useState(false);
+  const [previewFile, setPreviewFile] = useState<FileRecord | null>(null);
 
   async function loadFiles() {
     if (!auth.token) return;
@@ -1452,6 +1454,7 @@ export function LibraryPage() {
                   <small>{visibilityText(file.visibility)}{file.team_id ? ` · 团队：${file.team_id}` : ""} · 上传者：{file.uploaded_by_username}</small>
                 </div>
                 <span className={`library-status-badge ${file.review_status}`}>{reviewLabel[file.review_status]}</span>
+                <button type="button" className="library-preview-button" onClick={() => setPreviewFile(file)}>预览</button>
                 {file.reject_reason ? <p className="library-reject-reason">驳回原因：{file.reject_reason}</p> : null}
                 {file.review_status === "ready" ? (
                   <Link href={`/app/ask?q=${encodeURIComponent(`关于《${file.name}》的核心内容是什么？`)}`}>就文件提问</Link>
@@ -1461,6 +1464,9 @@ export function LibraryPage() {
           </div>
         </section>
         {message ? <p className="library-error">{message}</p> : null}
+        {previewFile && auth.token ? (
+          <FilePreviewModal file={previewFile} token={auth.token} onClose={() => setPreviewFile(null)} />
+        ) : null}
       </div>
     </FrontstageShell>
   );

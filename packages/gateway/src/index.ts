@@ -114,15 +114,12 @@ async function readJsonResponse(response: Response): Promise<unknown> {
   }
 }
 
-export async function callModuleJson<T = unknown>(
-  moduleId: ModuleId,
-  request: ModuleHttpRequest,
-): Promise<GatewayJsonResponse<T>> {
+async function fetchModuleRaw(moduleId: ModuleId, request: ModuleHttpRequest): Promise<Response> {
   const method = request.method.toUpperCase();
   const canHaveBody = method !== 'GET' && method !== 'HEAD';
   const hasRawBody = request.rawBody !== undefined && canHaveBody;
   const hasJsonBody = request.body !== undefined && canHaveBody && !hasRawBody;
-  const response = await fetch(buildModuleUrl(moduleId, request.path, request.queryString), {
+  return fetch(buildModuleUrl(moduleId, request.path, request.queryString), {
     method: request.method,
     headers: buildInternalHeaders(
       request.user,
@@ -132,7 +129,21 @@ export async function callModuleJson<T = unknown>(
   }).catch((error) => {
     throw new GatewayError(`模块 ${moduleId} HTTP 服务不可用：${error instanceof Error ? error.message : String(error)}`, 'module_unavailable');
   });
+}
 
+/** 透传模块 HTTP 原始响应（文件预览/下载等二进制场景；调用方自行处理状态与 body）。 */
+export async function callModuleRaw(
+  moduleId: ModuleId,
+  request: ModuleHttpRequest,
+): Promise<Response> {
+  return fetchModuleRaw(moduleId, request);
+}
+
+export async function callModuleJson<T = unknown>(
+  moduleId: ModuleId,
+  request: ModuleHttpRequest,
+): Promise<GatewayJsonResponse<T>> {
+  const response = await fetchModuleRaw(moduleId, request);
   return {
     status: response.status,
     body: (await readJsonResponse(response)) as T,

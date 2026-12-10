@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { PlatformError, listFiles, reviewFile, uploadFile } from '@ff/platform';
+import { PlatformError, listFiles, previewFile, previewFileParsed, reviewFile, uploadFile } from '@ff/platform';
 import type { Visibility } from '@ff/platform';
 import { protectedRoute } from '../lib/route';
 import { handleError } from '../lib/errors';
@@ -30,6 +30,22 @@ filesRouter.get(
   protectedRoute('读取文件列表失败', async (c, ctx) => {
     const files = await listFiles(ctx);
     return c.json({ files: files.map(toPublicFile) });
+  }),
+);
+
+// GET /files/:id/preview — 预览文件内容。
+// 默认返回原始文件二进制（md/txt/csv/pdf 直接可展示）；?parsed=1 返回 docx/xlsx 解析内容 JSON。
+filesRouter.get(
+  '/files/:id/preview',
+  protectedRoute('预览文件失败', async (c, ctx) => {
+    const fileId = c.req.param('id');
+    if (!fileId) {
+      throw new PlatformError('文件 id 路径参数缺失', 'invalid_input');
+    }
+    if (c.req.query('parsed') === '1') {
+      return c.json({ preview: await previewFileParsed(ctx, fileId) });
+    }
+    return await previewFile(ctx, fileId);
   }),
 );
 

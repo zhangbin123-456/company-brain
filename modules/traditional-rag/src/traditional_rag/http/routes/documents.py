@@ -1,6 +1,8 @@
 import asyncio
+from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from traditional_rag.core.chunks import keyword_search_chunks, list_document_chunks
@@ -15,6 +17,7 @@ from traditional_rag.core.documents import (
     get_readable_job,
     list_readable_documents,
     list_readable_jobs,
+    read_document_file,
 )
 from traditional_rag.core.tables import build_table_row_chunks, list_document_tables, list_readable_tables, query_tables
 from traditional_rag.core.types import UserContext
@@ -97,6 +100,21 @@ async def get_document_route(document_id: str, user: UserContext = Depends(requi
     try:
         document = await get_readable_document(user, document_id)
         return {"document": to_public_document(document)}
+    except Exception as error:
+        raise_http_error(error)
+
+
+@router.get("/documents/{document_id}/file")
+async def get_document_file_route(document_id: str, user: UserContext = Depends(require_internal_user)) -> Response:
+    """预览/下载文档原始文件（二进制透传，权限同文档读取）。"""
+    try:
+        content, media_type, filename = await read_document_file(user, document_id)
+        disposition = f"inline; filename*=UTF-8''{quote(filename)}"
+        return Response(
+            content=content,
+            media_type=media_type,
+            headers={"Content-Disposition": disposition},
+        )
     except Exception as error:
         raise_http_error(error)
 

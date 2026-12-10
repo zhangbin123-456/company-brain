@@ -853,6 +853,42 @@ async def get_readable_document(user: UserContext, document_id: str) -> Traditio
     return document
 
 
+# 预览下载时的 content-type 兜底映射（上传时 metadata.content_type 优先，见 media_type_for_document）。
+FILE_TYPE_MEDIA_TYPE = {
+    "pdf": "application/pdf",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "csv": "text/csv",
+    "markdown": "text/markdown",
+    "txt": "text/plain",
+    "html": "text/html",
+    "json": "application/json",
+}
+
+
+def media_type_for_document(document: TraditionalDocument) -> str:
+    stored = (document.metadata or {}).get("content_type")
+    if isinstance(stored, str) and stored.strip():
+        return stored
+    return FILE_TYPE_MEDIA_TYPE.get(document.file_type, "application/octet-stream")
+
+
+async def read_document_file(user: UserContext, document_id: str) -> tuple[bytes, str, str]:
+    """读取文档原始文件字节（平台预览下载用）。
+
+    权限与文档读取一致（get_readable_document：owner/admin 或可见 source 范围），
+    因此待审/已驳回文件对 owner 与 admin 仍可读，检索不可见不受影响。
+    """
+    document = await get_readable_document(user, document_id)
+    if not document.storage_path:
+        raise TraditionalRagError("文档缺少存储文件路径", "not_found")
+    path = resolve_storage_path(*document.storage_path.split("/"))
+    if not path.is_file():
+        raise TraditionalRagError("原始文件不存在（可能已被清理）", "not_found")
+    content = await asyncio.to_thread(path.read_bytes)
+    return content, media_type_for_document(document), document.original_filename
+
+
 def readable_source_filter(user: UserContext) -> tuple[str, tuple]:
     return "(%s = true OR s.kind = 'public' OR s.owner_user_id = %s)", (user.is_admin, user.user_id)
 

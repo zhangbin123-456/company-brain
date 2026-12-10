@@ -12117,7 +12117,6 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 980px;
 }
 .library-upload-card {
   background: var(--surface);
@@ -12453,3 +12452,53 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* 文件预览弹层（文件库 + 审核页共用） */
+.file-preview-text {
+  margin: 0;
+  padding: 16px;
+  min-height: 100%;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.file-preview-parsed {
+  padding: 16px;
+}
+
+.file-preview-parsed-note {
+  margin: 0 0 12px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.file-preview-parsed article {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  background: var(--bg-2);
+}
+
+.file-preview-parsed article span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--accent-strong);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.file-preview-parsed article p {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+

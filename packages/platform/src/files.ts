@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { ModuleId, UserContext } from '@ff/contracts';
-import { callModuleJson } from '@ff/gateway';
+import { callModuleJson, callModuleRaw } from '@ff/gateway';
 import { getPlatformPool } from './db';
 import type { Visibility } from './types';
 
@@ -49,11 +49,21 @@ type ModuleCaller = <T = unknown>(
   request: Parameters<typeof callModuleJson>[1],
 ) => Promise<{ status: number; body: T; headers: Record<string, string> }>;
 
+type ModuleRawCaller = (
+  moduleId: ModuleId,
+  request: Parameters<typeof callModuleRaw>[1],
+) => Promise<Response>;
+
 let moduleCaller: ModuleCaller = callModuleJson;
+let moduleRawCaller: ModuleRawCaller = callModuleRaw;
 
 // 测试辅助：注入 fake 模块 HTTP caller（bun test 不依赖真实模块服务）。
 export function setFileModuleCallerForTesting(caller: ModuleCaller | undefined): void {
   if (caller) moduleCaller = caller;
+}
+
+export function setFileModuleRawCallerForTesting(caller: ModuleRawCaller | undefined): void {
+  if (caller) moduleRawCaller = caller;
 }
 
 function mapFileRow(row: any): FileRecord {
@@ -308,4 +318,91 @@ export async function reviewFile(
     [nextStatus, action === 'reject' ? note?.trim() ?? null : null, fileId],
   );
   return mapFileRow(result.rows[0]);
+}
+
+/**
+ * 预览权限与列表权限一致：
+ * admin 全见；owner 可见自己全部状态（含 rejected/awaiting_review，驳回文件可回看）；
+ * team/company 文件仅 ready 后对范围内用户可见。
+ */
+function assertCanPreviewFile(user: UserContext, file: FileRecord): void {
+  if (user.isAdmin) return;
+  if (file.uploadedByUserId === user.userId) return;
+  if (file.reviewStatus === 'ready' && file.visibility === 'company') return;
+  if (
+    file.reviewStatus === 'ready'
+    && file.visibility === 'team'
+    && file.teamId
+    && (user.teamIds ?? []).includes(file.teamId)
+  ) {
+    return;
+  }
+  throw new PlatformError('无权预览该文件', 'forbidden');
+}
+
+export type FilePreviewParsed = {
+  filename: string;
+  chunks: { index: number; text: string }[];
+};
+
+/**
+ * 预览文件原始内容（二进制透传）。
+ * 模块侧按调用者身份做 source 权限校验（get_readable_document），与平台权限双层对齐。
+ */
+export async function previewFile(user: UserContext, fileId: string): Promise<Response> {
+  const file = await readFileRow(fileId);
+  assertCanPreviewFile(user, file);
+  if (!file.moduleDocumentId) {
+    throw new PlatformError('文件尚未完成解析入库', 'invalid_input');
+  }
+  const response = await moduleRawCaller('traditional-rag', {
+    method: 'GET',
+    path: `/traditional/documents/${file.moduleDocumentId}/file`,
+    user,
+  });
+  if (response.status >= 400) {
+    let message = '模块服务返回错误';
+    try {
+      // FastAPI HTTPException 错误体为 {"detail": {"error": ..., "message": ...}}
+      const body = (await response.json()) as { message?: unknown; detail?: { message?: unknown } } | null;
+      if (body && typeof body.message === 'string') {
+        message = body.message;
+      } else if (body?.detail && typeof body.detail.message === 'string') {
+        message = body.detail.message;
+      }
+    } catch {
+      // 非 JSON 错误体，保持默认信息
+    }
+    throw new PlatformError(message, 'module_error');
+  }
+  return response;
+}
+
+/**
+ * 预览 docx/xlsx 等非文本类型的解析内容（chunks 文本；csv/xlsx 为表格行渲染条目）。
+ * 与 previewFile 同权限；调用模块 chunks 路由，原始二进制不适用于浏览器直接展示。
+ */
+export async function previewFileParsed(user: UserContext, fileId: string): Promise<FilePreviewParsed> {
+  const file = await readFileRow(fileId);
+  assertCanPreviewFile(user, file);
+  if (!file.moduleDocumentId) {
+    throw new PlatformError('文件尚未完成解析入库', 'invalid_input');
+  }
+  const response = await moduleCaller('traditional-rag', {
+    method: 'GET',
+    path: `/traditional/documents/${file.moduleDocumentId}/chunks`,
+    user,
+  });
+  assertModuleOk(response);
+  const chunks = (response.body as any)?.chunks;
+  if (!Array.isArray(chunks)) {
+    throw new PlatformError('模块未返回解析内容', 'module_error');
+  }
+  return {
+    filename: file.name,
+    chunks: chunks.map((chunk: any, index: number) => ({
+      index: typeof chunk?.chunk_index === 'number' ? chunk.chunk_index : index,
+      text: typeof chunk?.chunk_text === 'string' ? chunk.chunk_text : String(chunk?.chunk_text ?? ''),
+    })),
+  };
 }

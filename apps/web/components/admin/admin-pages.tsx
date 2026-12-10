@@ -6,6 +6,7 @@ import { Logo } from "../site/logo";
 import { ThemeToggle } from "../theme-provider";
 import { useAuth } from "../../lib/auth-context";
 import { adminApi, filesApi, describeApiError, type FileRecord, type Team, type User } from "../../lib/api";
+import { FilePreviewModal } from "../app/file-preview-modal";
 
 // 求职版管理后台：审核队列、用户管理、系统接入三个入口。
 const adminNavItems = [
@@ -78,6 +79,7 @@ export function ReviewQueuePage() {
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectNote, setRejectNote] = useState("");
   const [pendingAction, setPendingAction] = useState(false);
+  const [previewFile, setPreviewFile] = useState<FileRecord | null>(null);
 
   async function loadFiles() {
     if (!auth.token) return;
@@ -141,6 +143,7 @@ export function ReviewQueuePage() {
               </div>
               {rejectingId === file.id ? (
                 <div className="admin-review-reject-form">
+                  <button type="button" onClick={() => setPreviewFile(file)} disabled={pendingAction}>预览</button>
                   <input
                     value={rejectNote}
                     onChange={(event) => setRejectNote(event.target.value)}
@@ -154,6 +157,7 @@ export function ReviewQueuePage() {
                 </div>
               ) : (
                 <div className="admin-review-actions">
+                  <button type="button" onClick={() => setPreviewFile(file)} disabled={pendingAction}>预览</button>
                   <button type="button" onClick={() => void review(file.id, "approve")} disabled={pendingAction}>通过</button>
                   <button type="button" onClick={() => setRejectingId(file.id)} disabled={pendingAction}>驳回</button>
                 </div>
@@ -176,10 +180,15 @@ export function ReviewQueuePage() {
                   {file.reject_reason ? ` · 原因：${file.reject_reason}` : ""} · 上传者 {file.uploaded_by_username}
                 </small>
               </div>
+              <button type="button" onClick={() => setPreviewFile(file)} disabled={pendingAction}>预览</button>
             </article>
           ))}
         </div>
       </section>
+
+      {previewFile && auth.token ? (
+        <FilePreviewModal file={previewFile} token={auth.token} onClose={() => setPreviewFile(null)} />
+      ) : null}
     </AdminShell>
   );
 }
