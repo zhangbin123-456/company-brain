@@ -27,6 +27,8 @@ export function toPublicFile(file: {
   rejectReason: string | null;
   uploadedByUserId: string;
   uploadedByUsername: string;
+  moduleDocumentId?: string | null;
+  pipelineEngine?: 'traditional' | 'graph' | null;
   createdAt: Date;
   updatedAt: Date;
 }) {
@@ -41,6 +43,10 @@ export function toPublicFile(file: {
     reject_reason: file.rejectReason,
     uploaded_by_user_id: file.uploadedByUserId,
     uploaded_by_username: file.uploadedByUsername,
+    // 模块 document id：管线页与模块处理任务（jobs）关联用。
+    module_document_id: file.moduleDocumentId ?? null,
+    // 入库引擎（管线页选择后记录）：traditional / graph，未入库为 null。
+    pipeline_engine: file.pipelineEngine ?? null,
     created_at: file.createdAt,
     updated_at: file.updatedAt,
   };

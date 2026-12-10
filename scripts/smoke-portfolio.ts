@@ -56,6 +56,7 @@ const MARK = `冒烟-${RUN_ID}`;
 // 检索无相关性阈值时会返回 top-N 无关结果，断言必须检查「结果是否包含目标短语」而非结果数量。
 const TOKEN = `ZETA${RUN_ID}`;
 const REJECT_TOKEN = `BETA${RUN_ID}`;
+const GRAPH_TOKEN = `GAMMA${RUN_ID}`;
 
 function resolveBaseUrl(): string {
   const raw = resolveArg('base-url') ?? process.env.FF_SMOKE_BASE_URL ?? 'http://127.0.0.1:3000';
@@ -177,8 +178,50 @@ async function reviewWhenReady(adminToken: string, fileId: string, action: 'appr
   fail(`文件 ${label} 审核未在 5 分钟内进入可审核状态`);
 }
 
-async function approveWhenReady(adminToken: string, fileId: string, label: string): Promise<any> {
-  return reviewWhenReady(adminToken, fileId, 'approve', undefined, label);
+/**
+ * 入库（延迟处理动线）：触发处理 → 轮询模块进度 → 归位（最多 5 分钟）。
+ * traditional 轮询模块 job；graph 轮询 graph document。处理失败直接 fail。
+ */
+async function ingestWhenReady(
+  adminToken: string,
+  fileId: string,
+  label: string,
+  engine: 'traditional' | 'graph' = 'traditional',
+  params: Record<string, unknown> = {},
+): Promise<any> {
+  const processResult = await request(`/files/${fileId}/process`, {
+    method: 'POST',
+    token: adminToken,
+    body: { engine, ...params },
+  });
+  if (processResult.status >= 300) {
+    fail(`文件 ${label} 入库触发失败：HTTP ${processResult.status} ${processResult.text.slice(0, 200)}`);
+  }
+  const refId = processResult.body?.result?.refId;
+  if (!refId) fail(`文件 ${label} 入库触发未返回 refId`);
+
+  const deadline = Date.now() + 300_000;
+  while (Date.now() < deadline) {
+    const progress = engine === 'traditional'
+      ? await requestJson(`/traditional/jobs/${refId}`, { token: adminToken })
+      : await requestJson(`/graph/documents/${refId}`, { token: adminToken });
+    const status = engine === 'traditional' ? progress?.job?.status : progress?.document?.status;
+    if (status === 'failed') {
+      const detail = engine === 'traditional'
+        ? JSON.stringify(progress?.job?.error ?? {}).slice(0, 200)
+        : `status=${status}`;
+      fail(`文件 ${label} 处理失败：${detail}`);
+    }
+    if (status === 'ready') {
+      const completeResult = await request(`/files/${fileId}/complete`, { method: 'POST', token: adminToken });
+      if (completeResult.status >= 300) {
+        fail(`文件 ${label} 归位失败：HTTP ${completeResult.status} ${completeResult.text.slice(0, 200)}`);
+      }
+      return completeResult.body;
+    }
+    await Bun.sleep(2_000);
+  }
+  fail(`文件 ${label} 处理未在 5 分钟内完成`);
 }
 
 /** 检索结果（三路 recall / 结构化行）是否包含任一目标短语（覆盖 chunk 文本、文件名、单元格值） */
@@ -352,8 +395,11 @@ async function main() {
   for (const smokeFile of smokeFiles) {
     const record = fileOf(zhangFiles, smokeFile.name);
     if (!record) fail(`文件列表缺少 ${smokeFile.name}`);
-    const approved = await approveWhenReady(admin.token, record.id, smokeFile.name);
-    check(`审核通过 ${smokeFile.name}`, approved?.file?.review_status === 'ready', `review_status=${approved?.file?.review_status}`);
+    const ingested = await ingestWhenReady(admin.token, record.id, smokeFile.name, 'traditional', {
+      chunkSize: 1200,
+      chunkOverlap: 160,
+    });
+    check(`入库（Traditional RAG）${smokeFile.name}`, ingested?.file?.review_status === 'ready', `review_status=${ingested?.file?.review_status}`);
   }
 
   {
@@ -377,6 +423,36 @@ async function main() {
     check('驳回文件列表可见原因', rejectedRecord?.reject_reason === '冒烟驳回原因-材料不完整');
     const rejectedHits = await searchTraditional(zhang.token, REJECT_TOKEN);
     check('驳回文件不可检索', !resultContains(rejectedHits, REJECT_TOKEN), `${rejectedHits.length} 条无关结果`);
+  }
+
+  {
+    // GraphRAG 链路入库：md 文件（private）走 graph 引擎 → 图谱检索命中
+    const graphName = `${MARK}-图谱链路.md`;
+    const graphForm = new FormData();
+    graphForm.set('visibility', 'private');
+    graphForm.set(
+      'file',
+      toUploadFile(
+        graphName,
+        'text/markdown',
+        new TextEncoder().encode(`# 图谱链路验证 ${GRAPH_TOKEN}\n\n猎户座数据平台的图谱检索验证段落：星尘科技与猎户座数据平台签署了联合研发协议（${GRAPH_TOKEN}）。`),
+      ),
+    );
+    const graphCreated = await requestJson('/files', { method: 'POST', token: zhang.token, form: graphForm });
+    check(`上传图谱链路文件 ${graphName}`, graphCreated?.file?.review_status === 'awaiting_review');
+    const graphIngested = await ingestWhenReady(admin.token, graphCreated.file.id, graphName, 'graph');
+    check(
+      '入库（GraphRAG）并记录引擎',
+      graphIngested?.file?.review_status === 'ready' && graphIngested?.file?.pipeline_engine === 'graph',
+      `review_status=${graphIngested?.file?.review_status} engine=${graphIngested?.file?.pipeline_engine}`,
+    );
+    const graphHits = await requestJson('/graph/search', {
+      method: 'POST',
+      token: zhang.token,
+      body: { query: '星尘科技与猎户座数据平台的联合研发协议' },
+    });
+    const graphResults = graphHits?.results ?? [];
+    check('图谱链路：新入库文件可检索', resultContains(graphResults, GRAPH_TOKEN, '星尘科技'), `${graphResults.length} 条结果`);
   }
 
   // ---- P2 三档权限 + 换团队 ----

@@ -18,6 +18,7 @@ from traditional_rag.core.documents import (
     list_readable_documents,
     list_readable_jobs,
     read_document_file,
+    trigger_document_processing,
 )
 from traditional_rag.core.tables import build_table_row_chunks, list_document_tables, list_readable_tables, query_tables
 from traditional_rag.core.types import UserContext
@@ -54,6 +55,11 @@ class StructuredSearchRequest(BaseModel):
     filters: list[dict] | None = None
 
 
+class ProcessDocumentRequest(BaseModel):
+    chunk_size: int | None = Field(default=None, ge=300, le=1600)
+    chunk_overlap: int | None = Field(default=None, ge=0, le=300)
+
+
 @router.post("/documents", status_code=201)
 async def upload_document_route(
     background_tasks: BackgroundTasks,
@@ -61,6 +67,7 @@ async def upload_document_route(
     file: UploadFile = File(...),
     chunk_size: int | None = Form(default=None, ge=300, le=1600),
     chunk_overlap: int | None = Form(default=None, ge=0, le=300),
+    defer_processing: bool = Form(default=False),
     user: UserContext = Depends(require_internal_user),
 ) -> dict:
     try:
@@ -74,11 +81,29 @@ async def upload_document_route(
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
         )
-        background_tasks.add_task(complete_upload_job, result.job.id)
+        # 延迟处理（求职版入库动线）：入库时机由管线页 POST /documents/{id}/process 控制
+        if not defer_processing:
+            background_tasks.add_task(complete_upload_job, result.job.id)
         return {
             "document": to_public_document(result.document),
             "job": to_public_job(result.job),
         }
+    except Exception as error:
+        raise_http_error(error)
+
+
+@router.post("/documents/{document_id}/process")
+async def process_document_route(
+    document_id: str,
+    body: ProcessDocumentRequest,
+    background_tasks: BackgroundTasks,
+    user: UserContext = Depends(require_internal_user),
+) -> dict:
+    """管线页入库触发：参数写入 chunk_config 后调度处理，job 进度经 /jobs 轮询。"""
+    try:
+        job = await trigger_document_processing(user, document_id, body.chunk_size, body.chunk_overlap)
+        background_tasks.add_task(complete_upload_job, job.id)
+        return {"document_id": document_id, "job": to_public_job(job)}
     except Exception as error:
         raise_http_error(error)
 

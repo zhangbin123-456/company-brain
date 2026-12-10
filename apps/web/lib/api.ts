@@ -36,6 +36,8 @@ export type FileRecord = {
   reject_reason: string | null;
   uploaded_by_user_id: string;
   uploaded_by_username: string;
+  module_document_id: string | null;
+  pipeline_engine: "traditional" | "graph" | null;
   created_at: string;
   updated_at: string;
 };
@@ -844,6 +846,34 @@ export const filesApi = {
       method: "POST",
       token,
       body: input,
+      signal,
+    });
+  },
+  // 管线页入库触发：选引擎/配参数后开始处理（后台执行，进度另行轮询）。
+  process(
+    token: string,
+    fileId: string,
+    input: {
+      engine: "traditional" | "graph";
+      chunkSize?: number;
+      chunkOverlap?: number;
+      topK?: number;
+      minScore?: number;
+      refusalPolicy?: string;
+    },
+    signal?: AbortSignal,
+  ) {
+    return requestJson<{ result: { engine: string; refId: string; documentId: string } }>(
+      platformBaseUrl,
+      `/files/${encodeURIComponent(fileId)}/process`,
+      { method: "POST", token, body: input, signal },
+    );
+  },
+  // 处理进度完成后归位入库。
+  complete(token: string, fileId: string, signal?: AbortSignal) {
+    return requestJson<{ file: FileRecord }>(platformBaseUrl, `/files/${encodeURIComponent(fileId)}/complete`, {
+      method: "POST",
+      token,
       signal,
     });
   },

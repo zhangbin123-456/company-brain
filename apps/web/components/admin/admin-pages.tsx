@@ -8,10 +8,11 @@ import { useAuth } from "../../lib/auth-context";
 import { adminApi, filesApi, describeApiError, type FileRecord, type Team, type User } from "../../lib/api";
 import { FilePreviewModal } from "../app/file-preview-modal";
 
-// 求职版管理后台：审核队列、用户管理、系统接入三个入口。
+// 求职版管理后台：审核队列、用户管理、处理管线、系统接入四个入口。
 const adminNavItems = [
   { label: "总览", href: "/admin" },
   { label: "文件审核", href: "/admin/review" },
+  { label: "处理管线", href: "/admin/pipelines" },
   { label: "用户管理", href: "/admin/users" },
   { label: "系统接入", href: "/admin/settings" }
 ];
@@ -158,7 +159,7 @@ export function ReviewQueuePage() {
               ) : (
                 <div className="admin-review-actions">
                   <button type="button" onClick={() => setPreviewFile(file)} disabled={pendingAction}>预览</button>
-                  <button type="button" onClick={() => void review(file.id, "approve")} disabled={pendingAction}>通过</button>
+                  <Link className="admin-review-process-link" href={`/admin/pipelines?file=${encodeURIComponent(file.id)}`}>去处理</Link>
                   <button type="button" onClick={() => setRejectingId(file.id)} disabled={pendingAction}>驳回</button>
                 </div>
               )}

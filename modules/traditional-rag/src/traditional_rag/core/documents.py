@@ -853,6 +853,42 @@ async def get_readable_document(user: UserContext, document_id: str) -> Traditio
     return document
 
 
+async def trigger_document_processing(
+    user: UserContext,
+    document_id: str,
+    chunk_size: int | None = None,
+    chunk_overlap: int | None = None,
+) -> TraditionalJob:
+    """管线页入库触发：把已落盘（uploaded）文档送入处理管线。
+
+    权限同文档管理（owner/admin）。仅允许 job.status='uploaded'（未处理）触发，
+    处理中/已处理报 invalid_state。切片参数写入 metadata.chunk_config，
+    complete_upload_job 经 _chunk_overrides 读取生效（None 项回落模块默认）。
+    """
+    document = await get_readable_document(user, document_id)
+    source = await get_source_by_id(document.source_id)
+    if not source:
+        raise TraditionalRagError("source 不存在", "not_found")
+    assert_can_manage_source(user, source)
+    job = _latest_job_for_document(document.id)
+    if job.status != "uploaded":
+        raise TraditionalRagError("文档已处理或正在处理中", "invalid_state")
+    if chunk_size is not None or chunk_overlap is not None:
+        next_metadata = dict(document.metadata or {})
+        next_metadata["chunk_config"] = {
+            "max_chars": chunk_size,
+            "overlap_chars": chunk_overlap,
+        }
+        with get_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE traditional_documents SET metadata = %s::jsonb, updated_at = now() WHERE id = %s",
+                    (json.dumps(next_metadata, ensure_ascii=False), document.id),
+                )
+            connection.commit()
+    return job
+
+
 # 预览下载时的 content-type 兜底映射（上传时 metadata.content_type 优先，见 media_type_for_document）。
 FILE_TYPE_MEDIA_TYPE = {
     "pdf": "application/pdf",
@@ -994,7 +1030,7 @@ async def get_readable_job(user: UserContext, job_id: str) -> TraditionalJob:
                 """
                 SELECT j.id, j.document_id, j.source_id, j.status, j.stage, j.error,
                        j.created_by, j.created_at, j.updated_at,
-                       s.kind, s.owner_user_id, s.archived_at AS source_archived_at
+                       s.kind, s.owner_user_id, s.team_id, s.archived_at AS source_archived_at
                 FROM traditional_jobs j
                 LEFT JOIN traditional_sources s ON s.id = j.source_id
                 WHERE j.id = %s
@@ -1011,6 +1047,7 @@ async def get_readable_job(user: UserContext, job_id: str) -> TraditionalJob:
             description="",
             kind=row["kind"],
             owner_user_id=row["owner_user_id"],
+            team_id=row["team_id"],
             created_by=row["created_by"],
             created_at=row["created_at"],
             updated_at=row["updated_at"],

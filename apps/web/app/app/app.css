@@ -12502,3 +12502,105 @@
   line-height: 1.6;
 }
 
+/* 处理管线页表格 */
+.admin-pipeline-table .admin-table-head,
+.admin-pipeline-row {
+  grid-template-columns: 1.6fr 0.7fr 0.8fr 1.1fr 0.7fr auto;
+}
+
+.admin-pipeline-file {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.admin-pipeline-file b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-pipeline-file small {
+  font-size: 11px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-pipeline-file .admin-pipeline-error {
+  color: var(--danger);
+}
+
+.admin-pipeline-row button {
+  min-height: 32px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.admin-pipeline-review-awaiting_review {
+  color: var(--warning, #b7791f);
+}
+
+.admin-pipeline-review-ready {
+  color: var(--success, #2f855a);
+}
+
+.admin-pipeline-review-rejected {
+  color: var(--danger);
+}
+
+/* 审核页去处理链接（与操作按钮同视觉） */
+.admin-review-process-link {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 7px 16px;
+  cursor: pointer;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.admin-review-process-link:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 管线页入库操作区 */
+.admin-ingest-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.admin-ingest-actions p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admin-secondary-action {
+  min-height: 36px;
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}

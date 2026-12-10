@@ -22,12 +22,27 @@ export type FileRecord = {
   uploadedByUsername: string;
   moduleDocumentId: string | null;
   moduleSourceId: string | null;
+  pipelineEngine: 'traditional' | 'graph' | null;
+  pipelineParams: FilePipelineParams | null;
+  graphDocumentId: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
 
+export type FilePipelineParams = {
+  chunk_size: number | null;
+  chunk_overlap: number | null;
+  /** 检索返回条数（1-30，模块检索 limit；默认 10） */
+  top_k: number | null;
+  /** 相似度阈值（0-1，模块检索 min_score；0=不过滤） */
+  min_score: number | null;
+  /** 拒答策略（暂无现成定义，预留字段） */
+  refusal_policy: string | null;
+};
+
 export type PlatformErrorCode =
   | 'invalid_input'
+  | 'invalid_state'
   | 'no_team'
   | 'not_found'
   | 'forbidden'
@@ -80,6 +95,9 @@ function mapFileRow(row: any): FileRecord {
     uploadedByUsername: row.uploaded_by_username,
     moduleDocumentId: row.module_document_id ?? null,
     moduleSourceId: row.module_source_id ?? null,
+    pipelineEngine: row.pipeline_engine ?? null,
+    pipelineParams: row.pipeline_params ?? null,
+    graphDocumentId: row.graph_document_id ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -88,6 +106,7 @@ function mapFileRow(row: any): FileRecord {
 const FILE_SELECT_COLUMNS = `
   id, name, size_bytes, mime_type, visibility, team_id, review_status, reject_reason,
   uploaded_by_user_id, uploaded_by_username, module_document_id, module_source_id,
+  pipeline_engine, pipeline_params, graph_document_id,
   created_at, updated_at
 `;
 
@@ -148,6 +167,8 @@ export async function uploadFile(
   const form = new FormData();
   form.append('source_id', sourceId);
   form.append('file', file, fileName);
+  // 延迟处理：入库时机由管线页 process 接口控制（求职版入库动线），上传只落盘登记。
+  form.append('defer_processing', 'true');
   const uploadResponse = await moduleCaller('traditional-rag', {
     method: 'POST',
     path: '/traditional/documents',
@@ -261,7 +282,9 @@ async function ensureTeamSource(admin: UserContext, teamId: string): Promise<str
  * approve：按文件记录（上传时定格）的 visibility/team_id 计算归位目标——
  * private → 上传时的 private source；team → 上传时 team_id 对应的 team source；
  * company → public source。归位不随上传者/审核者当前团队漂移（Review Focus #3）。
- * reject：记录原因，文件不可检索。
+ * reject：记录原因，文件不可检索。延迟处理下驳回可能发生在处理前/处理中，
+ * 此时模块 document 尚未到 awaiting_review（review_document 拒绝流转），
+ * 仅当已到待审核时同步模块，否则只更新平台记录（检索过滤兜底）。
  */
 export async function reviewFile(
   admin: UserContext,
@@ -283,28 +306,24 @@ export async function reviewFile(
     throw new PlatformError('文件尚未完成解析入库', 'invalid_input');
   }
 
-  let targetSourceId: string | null = null;
   if (action === 'approve') {
-    if (file.visibility === 'private') {
-      targetSourceId = file.moduleSourceId;
-    } else if (file.visibility === 'team') {
-      if (!file.teamId) {
-        throw new PlatformError('团队文件缺少 team_id，无法归位', 'invalid_input');
-      }
-      await ensureTeamSource(admin, file.teamId);
-      targetSourceId = `team-${file.teamId}`;
-    } else {
-      targetSourceId = await resolvePublicSource(admin);
+    await approveTraditionalDocument(admin, file);
+  } else {
+    const documentResponse = await moduleCaller('traditional-rag', {
+      method: 'GET',
+      path: `/traditional/documents/${file.moduleDocumentId}`,
+      user: admin,
+    });
+    if (documentResponse.status < 400 && (documentResponse.body as any)?.document?.status === 'awaiting_review') {
+      const reviewResponse = await moduleCaller('traditional-rag', {
+        method: 'POST',
+        path: `/traditional/review/documents/${file.moduleDocumentId}`,
+        user: admin,
+        body: { action: 'reject', note: note?.trim() ?? null, target_source_id: null },
+      });
+      assertModuleOk(reviewResponse);
     }
   }
-
-  const reviewResponse = await moduleCaller('traditional-rag', {
-    method: 'POST',
-    path: `/traditional/review/documents/${file.moduleDocumentId}`,
-    user: admin,
-    body: { action, note: note ?? null, target_source_id: targetSourceId },
-  });
-  assertModuleOk(reviewResponse);
 
   const nextStatus = action === 'approve' ? 'ready' : 'rejected';
   const pool = getPlatformPool();
@@ -316,6 +335,270 @@ export async function reviewFile(
       RETURNING ${FILE_SELECT_COLUMNS}
     `,
     [nextStatus, action === 'reject' ? note?.trim() ?? null : null, fileId],
+  );
+  return mapFileRow(result.rows[0]);
+}
+
+/** 计算 approve 归位目标 source（上传时 visibility/team_id 定格，不随审核者漂移）。 */
+async function resolveTargetSourceId(admin: UserContext, file: FileRecord): Promise<string> {
+  if (file.visibility === 'private') {
+    if (!file.moduleSourceId) {
+      throw new PlatformError('私有文件缺少模块 source，无法归位', 'invalid_input');
+    }
+    return file.moduleSourceId;
+  }
+  if (file.visibility === 'team') {
+    if (!file.teamId) {
+      throw new PlatformError('团队文件缺少 team_id，无法归位', 'invalid_input');
+    }
+    await ensureTeamSource(admin, file.teamId);
+    return `team-${file.teamId}`;
+  }
+  return resolvePublicSource(admin);
+}
+
+/** 模块侧归位：traditional review approve（target source 由文件 visibility 定格计算）。 */
+async function approveTraditionalDocument(admin: UserContext, file: FileRecord): Promise<void> {
+  const targetSourceId = await resolveTargetSourceId(admin, file);
+  const reviewResponse = await moduleCaller('traditional-rag', {
+    method: 'POST',
+    path: `/traditional/review/documents/${file.moduleDocumentId}`,
+    user: admin,
+    body: { action: 'approve', note: null, target_source_id: targetSourceId },
+  });
+  assertModuleOk(reviewResponse);
+}
+
+function graphOwnerContext(file: FileRecord): UserContext {
+  return {
+    userId: file.uploadedByUserId,
+    username: file.uploadedByUsername,
+    isAdmin: false,
+    teamIds: [],
+  };
+}
+
+async function ensureGraphDefaultSource(owner: UserContext): Promise<string> {
+  const response = await moduleCaller('graph-rag', {
+    method: 'POST',
+    path: '/internal/users/default-source',
+    user: owner,
+    body: {},
+  });
+  assertModuleOk(response);
+  const source = (response.body as any)?.source;
+  if (!source || typeof source.id !== 'string') {
+    throw new PlatformError('GraphRAG 模块未返回默认 source', 'module_error');
+  }
+  return source.id;
+}
+
+async function resolveGraphPublicSource(admin: UserContext): Promise<string> {
+  const response = await moduleCaller('graph-rag', {
+    method: 'GET',
+    path: '/graph/sources',
+    user: admin,
+  });
+  assertModuleOk(response);
+  const sources = (response.body as any)?.sources;
+  const publicSource = Array.isArray(sources)
+    ? sources.find((source: any) => source?.kind === 'public')
+    : undefined;
+  if (!publicSource || typeof publicSource.id !== 'string') {
+    throw new PlatformError('公司公共图谱空间尚未创建，请先创建 public source', 'public_source_missing');
+  }
+  return publicSource.id;
+}
+
+async function updatePipeline(
+  fileId: string,
+  engine: 'traditional' | 'graph',
+  params: FilePipelineParams,
+  graphDocumentId: string | null,
+): Promise<void> {
+  const pool = getPlatformPool();
+  await pool.query(
+    `
+      UPDATE portfolio_files
+      SET pipeline_engine = $1, pipeline_params = $2::jsonb, graph_document_id = $3, updated_at = now()
+      WHERE id = $4
+    `,
+    [engine, JSON.stringify(params), graphDocumentId, fileId],
+  );
+}
+
+export type FileProcessInput = {
+  engine: 'traditional' | 'graph';
+  chunkSize?: number;
+  chunkOverlap?: number;
+  topK?: number;
+  minScore?: number;
+  refusalPolicy?: string | null;
+};
+
+export type FileProcessResult = {
+  engine: 'traditional' | 'graph';
+  /** traditional：模块 job id；graph：graph document id */
+  refId: string;
+  documentId: string;
+};
+
+/**
+ * 管线页入库触发（仅待审核文件）。
+ *
+ * traditional：转发模块 process 接口（参数写入 chunk_config 后模块后台处理），
+ * 处理完成后由 completeFileIngestion 归位。
+ * graph：从 traditional 模块取原始字节转送 graph 上传（自动调度 LightRAG ingest）；
+ * private → 上传者默认私有图谱空间，company → 公共图谱空间，team 档与
+ * md/txt 之外的文件类型被拒绝（GraphRAG v1 能力边界）。
+ */
+export async function processFile(
+  admin: UserContext,
+  fileId: string,
+  input: FileProcessInput,
+): Promise<FileProcessResult> {
+  if (!admin.isAdmin) {
+    throw new PlatformError('仅管理员可执行入库', 'forbidden');
+  }
+  const file = await readFileRow(fileId);
+  if (file.reviewStatus !== 'awaiting_review') {
+    throw new PlatformError('仅待审核文件可入库', 'invalid_input');
+  }
+  if (!file.moduleDocumentId) {
+    throw new PlatformError('文件尚未完成解析入库', 'invalid_input');
+  }
+  if (input.engine !== 'traditional' && input.engine !== 'graph') {
+    throw new PlatformError('engine 必须是 traditional 或 graph', 'invalid_input');
+  }
+  const params: FilePipelineParams = {
+    chunk_size: typeof input.chunkSize === 'number' ? input.chunkSize : null,
+    chunk_overlap: typeof input.chunkOverlap === 'number' ? input.chunkOverlap : null,
+    top_k: typeof input.topK === 'number' ? input.topK : null,
+    min_score: typeof input.minScore === 'number' ? input.minScore : null,
+    refusal_policy: typeof input.refusalPolicy === 'string' && input.refusalPolicy.trim()
+      ? input.refusalPolicy
+      : null,
+  };
+
+  if (input.engine === 'traditional') {
+    const response = await moduleCaller('traditional-rag', {
+      method: 'POST',
+      path: `/traditional/documents/${file.moduleDocumentId}/process`,
+      user: admin,
+      body: params,
+    });
+    assertModuleOk(response);
+    const jobId = (response.body as any)?.job?.id;
+    if (!jobId || typeof jobId !== 'string') {
+      throw new PlatformError('模块未返回 job id', 'module_error');
+    }
+    await updatePipeline(fileId, 'traditional', params, null);
+    return { engine: 'traditional', refId: jobId, documentId: file.moduleDocumentId };
+  }
+
+  if (file.visibility === 'team') {
+    throw new PlatformError('GraphRAG 暂不支持团队空间文件', 'invalid_input');
+  }
+  const lowerName = file.name.toLowerCase();
+  if (!(lowerName.endsWith('.md') || lowerName.endsWith('.markdown') || lowerName.endsWith('.txt'))) {
+    throw new PlatformError('GraphRAG 仅支持 Markdown/TXT 文件', 'invalid_input');
+  }
+  const sourceId = file.visibility === 'company'
+    ? await resolveGraphPublicSource(admin)
+    : await ensureGraphDefaultSource(graphOwnerContext(file));
+
+  const rawResponse = await moduleRawCaller('traditional-rag', {
+    method: 'GET',
+    path: `/traditional/documents/${file.moduleDocumentId}/file`,
+    user: admin,
+  });
+  if (rawResponse.status >= 400) {
+    let message = '读取原始文件失败';
+    try {
+      const body = (await rawResponse.json()) as { message?: unknown; detail?: { message?: unknown } } | null;
+      if (body && typeof body.message === 'string') {
+        message = body.message;
+      } else if (body?.detail && typeof body.detail.message === 'string') {
+        message = body.detail.message;
+      }
+    } catch {
+      // 非 JSON 错误体，保持默认信息
+    }
+    throw new PlatformError(message, 'module_error');
+  }
+  const bytes = await rawResponse.arrayBuffer();
+  const form = new FormData();
+  form.append('source_id', sourceId);
+  form.append('file', new Blob([bytes], { type: file.mimeType ?? 'text/plain' }), file.name);
+  const uploadResponse = await moduleCaller('graph-rag', {
+    method: 'POST',
+    path: '/graph/documents/upload',
+    user: admin,
+    rawBody: form,
+  });
+  assertModuleOk(uploadResponse);
+  const graphDocumentId = (uploadResponse.body as any)?.document?.id;
+  if (!graphDocumentId || typeof graphDocumentId !== 'string') {
+    throw new PlatformError('GraphRAG 模块未返回 document id', 'module_error');
+  }
+  await updatePipeline(fileId, 'graph', params, graphDocumentId);
+  return { engine: 'graph', refId: graphDocumentId, documentId: file.moduleDocumentId };
+}
+
+/**
+ * 入库完成归位（processFile 触发处理后由前端在进度完成时调用）。
+ *
+ * traditional：校验模块 document 已 awaiting_review → review approve 归位。
+ * graph：校验 graph document 已 ready → 平台直接标 ready（graph 无审核 gate，
+ * 检索可见性由 source 权限体系保证）。
+ */
+export async function completeFileIngestion(admin: UserContext, fileId: string): Promise<FileRecord> {
+  if (!admin.isAdmin) {
+    throw new PlatformError('仅管理员可完成入库', 'forbidden');
+  }
+  const file = await readFileRow(fileId);
+  if (file.reviewStatus !== 'awaiting_review') {
+    throw new PlatformError('文件不在待入库状态', 'invalid_input');
+  }
+  if (!file.moduleDocumentId) {
+    throw new PlatformError('文件尚未完成解析入库', 'invalid_input');
+  }
+
+  if (file.pipelineEngine === 'traditional') {
+    const documentResponse = await moduleCaller('traditional-rag', {
+      method: 'GET',
+      path: `/traditional/documents/${file.moduleDocumentId}`,
+      user: admin,
+    });
+    if (documentResponse.status >= 400 || (documentResponse.body as any)?.document?.status !== 'awaiting_review') {
+      throw new PlatformError('文件处理尚未完成，请等待处理结束后再入库', 'invalid_state');
+    }
+    await approveTraditionalDocument(admin, file);
+  } else if (file.pipelineEngine === 'graph') {
+    if (!file.graphDocumentId) {
+      throw new PlatformError('缺少 GraphRAG document 记录', 'invalid_state');
+    }
+    const documentResponse = await moduleCaller('graph-rag', {
+      method: 'GET',
+      path: `/graph/documents/${file.graphDocumentId}`,
+      user: admin,
+    });
+    if (documentResponse.status >= 400 || (documentResponse.body as any)?.document?.status !== 'ready') {
+      throw new PlatformError('图谱抽取尚未完成，请等待处理结束后再入库', 'invalid_state');
+    }
+  } else {
+    throw new PlatformError('文件尚未提交入库处理', 'invalid_state');
+  }
+
+  const pool = getPlatformPool();
+  const result = await pool.query(
+    `
+      UPDATE portfolio_files
+      SET review_status = 'ready', reject_reason = NULL, updated_at = now()
+      WHERE id = $1
+      RETURNING ${FILE_SELECT_COLUMNS}
+    `,
+    [fileId],
   );
   return mapFileRow(result.rows[0]);
 }

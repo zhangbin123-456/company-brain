@@ -269,4 +269,9 @@ export async function migratePlatformDatabase(pool: pg.Pool = getPlatformPool())
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_portfolio_files_uploader ON portfolio_files(uploaded_by_user_id);`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_portfolio_files_review_status ON portfolio_files(review_status);`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_portfolio_files_team ON portfolio_files(team_id);`);
+
+  // 16. portfolio_files 管线字段（求职版入库动线：管线页选引擎/参数后入库）
+  await pool.query(`ALTER TABLE portfolio_files ADD COLUMN IF NOT EXISTS pipeline_engine TEXT;`);
+  await pool.query(`ALTER TABLE portfolio_files ADD COLUMN IF NOT EXISTS pipeline_params JSONB;`);
+  await pool.query(`ALTER TABLE portfolio_files ADD COLUMN IF NOT EXISTS graph_document_id TEXT;`);
 }
