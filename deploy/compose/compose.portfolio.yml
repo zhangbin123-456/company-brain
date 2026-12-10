@@ -112,6 +112,9 @@ services:
       MINERU_API_KEY: ${MINERU_API_KEY:-}
       MINERU_BASE_URL: ${MINERU_BASE_URL:-https://mineru.net}
       FF_DEPLOY_MODE: production
+    volumes:
+      # 原始文件/解析产物持久化：容器 rebuild 不再丢失已上传文件字节
+      - ff-traditional-rag-storage:/tmp/ff-traditional-rag-storage
     depends_on:
       postgres: {condition: service_healthy}
     networks:
@@ -142,6 +145,9 @@ services:
       AGENT_API_KEY: ${AGENT_API_KEY:?set AGENT_API_KEY}
       AGENT_MODEL: ${AGENT_MODEL:?set AGENT_MODEL}
       FF_DEPLOY_MODE: production
+    volumes:
+      # LightRAG KV/向量/doc 状态持久化：容器 rebuild 不丢图谱抽取产物
+      - ff-graph-rag-storage:/tmp/ff-graph-rag
     depends_on:
       postgres: {condition: service_healthy}
       neo4j: {condition: service_healthy}
@@ -258,6 +264,8 @@ services:
 volumes:
   portfolio_postgres_data: {name: ff_companybrain_portfolio_postgres_data}
   portfolio_neo4j_data: {name: ff_companybrain_portfolio_neo4j_data}
+  ff-traditional-rag-storage: {name: ff_companybrain_portfolio_traditional_rag_storage}
+  ff-graph-rag-storage: {name: ff_companybrain_portfolio_graph_rag_storage}
 
 networks:
   # 普通 bridge 网络：Docker Desktop（Windows）重启后 internal: true 网络的端口发布会失效，
