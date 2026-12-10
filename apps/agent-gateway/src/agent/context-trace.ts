@@ -33,8 +33,9 @@ export type BuildGlobalContextTraceInput = {
   scope: GlobalChatScope;
   /** LangGraph agent 最终 state（`await langChainStream.output`），承载 P36c middleware 私有 state。 */
   finalState: GlobalAgentFinalState | null | undefined;
-  /** P52 §六阶段3（3B）：本轮全部工具调用的执行记录（同 run 内共享同一 routingDecision）；空数组=本轮未调工具。 */
-  retrievalAttempts: RetrievalAttempt[];
+  /** 本轮检索工具调用记录。global profile 为 RetrievalAttempt[]（含 routingDecision）；模块 profile
+   * 为工具名数组（无 global 路由语义），仅用于 route 判定与审计留存。空数组=本轮未调检索工具。 */
+  retrievalAttempts: readonly unknown[];
 };
 
 export function buildGlobalContextTrace(input: BuildGlobalContextTraceInput): GlobalChatContextTrace {
@@ -56,7 +57,15 @@ export function buildGlobalContextTrace(input: BuildGlobalContextTraceInput): Gl
 
   // 多工具：本轮所有工具调用共享同一 immutable RoutingDecision（§四 v0.3 多工具决策缓存冻结），
   // 取第一条即代表本轮路由决策；retrievalAttempts 整体保留（AC-多工具：两组执行都要留，不只留最后一次）。
-  const routing = input.retrievalAttempts[0]?.routingDecision;
+  // 模块 profile 的 attempts 是工具名数组（非 RetrievalAttempt 对象），守卫后省略 routing/retrievalAttempts
+  // 字段（platform 提交路径会遍历 executionSpans，字符串条目不可迭代）。
+  const firstAttempt = input.retrievalAttempts[0];
+  const firstAttemptIsRecord =
+    firstAttempt !== null
+    && typeof firstAttempt === 'object'
+    && 'routingDecision' in firstAttempt
+    && Array.isArray((firstAttempt as RetrievalAttempt).executionSpans);
+  const routing = firstAttemptIsRecord ? (firstAttempt as RetrievalAttempt).routingDecision : undefined;
 
   return {
     layers: [
@@ -72,6 +81,8 @@ export function buildGlobalContextTrace(input: BuildGlobalContextTraceInput): Gl
     longTermMemoryHits: [],
     retrievalTracks: buildGlobalRetrievalTracks(input.citations),
     ...(routing ? { routing } : {}),
-    ...(toolInvoked ? { retrievalAttempts: input.retrievalAttempts } : {})
+    ...(toolInvoked && firstAttemptIsRecord
+      ? { retrievalAttempts: input.retrievalAttempts as RetrievalAttempt[] }
+      : {})
   };
 }

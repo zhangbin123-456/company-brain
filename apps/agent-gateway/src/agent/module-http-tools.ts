@@ -4,6 +4,7 @@ import {
   type GatewayJsonResponse,
   type ModuleHttpRequest,
 } from '@ff/gateway';
+import type { GlobalChatCitation } from '@ff/platform/platform-store';
 import { ToolMessage } from '@langchain/core/messages';
 import { tool, type StructuredToolInterface } from '@langchain/core/tools';
 import { z } from 'zod';
@@ -266,6 +267,8 @@ export type ModuleHttpCall = (
 export type ModuleHttpToolsSession = {
   readonly tools: StructuredToolInterface[];
   readonly close: () => Promise<void>;
+  /** 模块检索工具的引用收集（T10 双链路证据：chunk 引用 / 图谱路径注入 message_completed.citations）。 */
+  readonly citationsSink: ModuleCitationsSink;
 };
 
 export type CreateModuleHttpToolsInput = {
@@ -274,6 +277,8 @@ export type CreateModuleHttpToolsInput = {
   activeModule: ModuleId;
   /** Test seam. Production always uses @ff/gateway callModuleJson(). */
   callModuleJson?: ModuleHttpCall;
+  /** 测试/stream 注入点：外部持有 sink 以便 run 结束后读取 citations/retrievalAttempts。 */
+  citationsSink?: ModuleCitationsSink;
 };
 
 
@@ -329,6 +334,104 @@ const TOOL_SCHEMAS = {
 
 type ToolArguments = Record<string, unknown>;
 type ModuleToolOutput = { content: string; status: 'success' | 'error' };
+
+/** T10 双链路证据：模块检索工具的引用收集 sink（与 global profile 的 citationsSink 平行）。 */
+export type ModuleCitationsSink = {
+  citations: GlobalChatCitation[];
+  /** 每次检索工具调用记一条（成功与否都记），供 contextTrace.route 判定 retrieve。 */
+  retrievalAttempts: string[];
+};
+
+const MODULE_CITATION_CAP = 8;
+
+function truncateExcerpt(value: string, maxLength = 300): string {
+  const text = String(value ?? '').trim();
+  return text.length <= maxLength ? text : `${text.slice(0, maxLength)}…`;
+}
+
+/** traditional_search 结果 → chunk 证据引用（文档证据形态）。 */
+function citationsFromTraditionalSearch(body: unknown): GlobalChatCitation[] {
+  const results = isRecord(body) && Array.isArray(body.results) ? body.results : [];
+  return results.slice(0, MODULE_CITATION_CAP).map((result) => {
+    const chunk = isRecord(result?.chunk) ? result.chunk : {};
+    const document = isRecord(result?.document) ? result.document : {};
+    const source = isRecord(result?.source) ? result.source : {};
+    return {
+      knowledgeObjectId: typeof chunk.id === 'string' ? chunk.id : '',
+      sourceOriginalName: typeof document.filename === 'string' ? document.filename : '',
+      scenarioId: '',
+      scenarioName: typeof source.name === 'string' ? source.name : '',
+      engine: 'Naive RAG' as const,
+      knowledgeType: '文档证据' as const,
+      excerpt: truncateExcerpt(typeof chunk.text === 'string' ? chunk.text : String(chunk.snippet ?? '')),
+    };
+  });
+}
+
+/** graph_search 结果 → 实体/关系路径证据（关系图谱形态）。 */
+function citationsFromGraphSearch(body: unknown): GlobalChatCitation[] {
+  const results = isRecord(body) && Array.isArray(body.results) ? body.results : [];
+  const citations: GlobalChatCitation[] = [];
+  for (const result of results) {
+    if (!isRecord(result)) continue;
+    const sourceName = isRecord(result.metadata) && typeof result.metadata.file_path === 'string'
+      ? result.metadata.file_path
+      : '知识图谱';
+    const relationships = Array.isArray(result.relationships) ? result.relationships : [];
+    for (const relationship of relationships) {
+      if (!isRecord(relationship)) continue;
+      const src = String(relationship.src_id ?? relationship.source ?? '');
+      const tgt = String(relationship.tgt_id ?? relationship.target ?? '');
+      const description = String(relationship.description ?? '');
+      citations.push({
+        knowledgeObjectId: String(relationship.id ?? src ?? ''),
+        sourceOriginalName: sourceName,
+        scenarioId: '',
+        scenarioName: '知识图谱',
+        engine: 'GraphRAG' as const,
+        knowledgeType: '关系图谱' as const,
+        excerpt: truncateExcerpt(`${src} → ${tgt}${description ? `：${description}` : ''}`),
+      });
+    }
+    const entities = Array.isArray(result.entities) ? result.entities : [];
+    for (const entity of entities) {
+      if (!isRecord(entity)) continue;
+      const name = String(entity.entity_name ?? entity.name ?? '');
+      citations.push({
+        knowledgeObjectId: String(entity.id ?? name ?? ''),
+        sourceOriginalName: sourceName,
+        scenarioId: '',
+        scenarioName: '知识图谱',
+        engine: 'GraphRAG' as const,
+        knowledgeType: '关系图谱' as const,
+        excerpt: truncateExcerpt(`${name}：${String(entity.description ?? '')}`.replace(/：$/, '')),
+      });
+    }
+    if (citations.length >= MODULE_CITATION_CAP) break;
+  }
+  return citations.slice(0, MODULE_CITATION_CAP);
+}
+
+/** 检索工具调用收尾：记录检索尝试；成功后从模块响应提取引用写入 sink。 */
+function collectModuleCitations(
+  definition: ModuleHttpToolDefinition,
+  output: ModuleToolOutput,
+  sink: ModuleCitationsSink,
+): void {
+  if (definition.toolName !== 'traditional_search' && definition.toolName !== 'graph_search') return;
+  sink.retrievalAttempts.push(definition.toolName);
+  if (output.status !== 'success') return;
+  let body: unknown = null;
+  try {
+    body = JSON.parse(output.content);
+  } catch {
+    return;
+  }
+  const citations = definition.toolName === 'traditional_search'
+    ? citationsFromTraditionalSearch(body)
+    : citationsFromGraphSearch(body);
+  for (const citation of citations) sink.citations.push(citation);
+}
 
 function getToolSchema(name: string) {
   const schema = TOOL_SCHEMAS[name as keyof typeof TOOL_SCHEMAS];
@@ -494,6 +597,8 @@ async function invokeModuleHttpTool(
   call: ModuleHttpCall,
 ): Promise<ModuleToolOutput> {
   switch (definition.toolName) {
+    case 'traditional_search':
+      return runSimpleRequest(call, 'traditional-rag', user, { method: 'POST', path: '/traditional/search', body: definedFields(input, ['query', 'limit', 'source_id', 'document_id', 'file_types']) });
     case 'traditional_query_table':
       return runSimpleRequest(call, 'traditional-rag', user, { method: 'POST', path: '/traditional/tables/query', body: definedFields(input, ['query', 'operation', 'aggregate', 'table_id', 'source_id', 'document_id', 'sheet_name', 'column', 'group_by', 'sort_column', 'sort_direction', 'filters', 'columns', 'limit']) });
     case 'traditional_get_document':
@@ -517,11 +622,13 @@ function createNativeTool(
   definition: ModuleHttpToolDefinition,
   user: UserContext,
   call: ModuleHttpCall,
+  citationsSink: ModuleCitationsSink,
 ): StructuredToolInterface {
   const schema = getToolSchema(definition.toolName);
   return tool(
     async (input: ToolArguments, ...runtimeArgs: unknown[]) => {
       const output = await invokeModuleHttpTool(definition, input, user, call);
+      collectModuleCitations(definition, output, citationsSink);
       const runtime = runtimeArgs[0];
       const toolCall = isRecord(runtime) && isRecord(runtime.toolCall) ? runtime.toolCall : null;
       const toolCallId = toolCall && typeof toolCall.id === 'string' ? toolCall.id : null;
@@ -560,9 +667,11 @@ function visibleModuleDefinitions(user: UserContext, activeModule: ModuleId): Mo
  */
 export function createModuleHttpTools(input: CreateModuleHttpToolsInput): ModuleHttpToolsSession {
   const call = input.callModuleJson ?? callModuleJson;
+  const citationsSink: ModuleCitationsSink = input.citationsSink ?? { citations: [], retrievalAttempts: [] };
   return {
     tools: visibleModuleDefinitions(input.user, input.activeModule)
-      .map((definition) => createNativeTool(definition, input.user, call)),
+      .map((definition) => createNativeTool(definition, input.user, call, citationsSink)),
     close: async () => {},
+    citationsSink,
   };
 }

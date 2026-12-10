@@ -26,6 +26,7 @@ import {
 import { resolveGlobalChatScope } from './global-metadata';
 import {
   createModuleHttpTools,
+  type ModuleCitationsSink,
   type ModuleHttpToolsSession,
 } from './module-http-tools';
 import { extractTextContent, summarizeUnknown } from './message-content';
@@ -273,6 +274,8 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
     // P52 §六阶段3（3B）：run 级路由决策聚合 sink——与 globalCitationsSink 并列，routingDecisionPromise
     // 惰性单算，本轮所有工具调用复用同一 immutable RoutingDecision（多工具决策缓存冻结）。
     let globalRetrievalSink: GlobalKnowledgeRetrievalSink | null = null;
+    // T10 双链路证据：模块 profile 的检索引用/尝试收集（与 global 平行的 citationsSink）。
+    let moduleCitationsSink: ModuleCitationsSink | null = null;
     // P36c 阶段3（codex 五轮审）：global 会话的实时 SSE 需隔离原始工具输出摘录 / 错误响应原文（含 excerpt）。
     const redactGlobalRawOutput = conversation.activeModule === 'global';
     // P36d 阶段1a（阶段0 勘察3 冻结）：scope 从 conversation.metadata 读，替代硬编码
@@ -319,7 +322,12 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
         const activeModule = conversation.activeModule;
         const toolsSession = input.dependencies?.loadTools
           ? await input.dependencies.loadTools({ user: input.user, bearerToken: input.bearerToken })
-          : createModuleHttpTools({ user: input.user, activeModule });
+          : createModuleHttpTools({
+              user: input.user,
+              activeModule,
+              citationsSink: moduleCitationsSink ?? undefined,
+            });
+        moduleCitationsSink = toolsSession.citationsSink;
         closeToolsSession = toolsSession.close;
         tools = toolsSession.tools;
       }
@@ -435,19 +443,21 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
       const output = await langChainStream.output;
       const finalMessage = getLastAssistantMessage(output);
       const isGlobalProfile = conversation.activeModule === 'global';
-      // P36d 阶段1a（D-P36d-3 + 阶段0.5 §1.3）：traceId 由 gateway 权威生成（与 SSE 送达与否无关，
-      // 断流补落复用同一 id）；contextTrace 最小完整生成（route+retrievalTracks+4 子字段最小规则，
-      // 见 context-trace.ts）。仅 global profile 生成——非 global 无 scope/citations/contextTrace 语义。
-      const traceId = isGlobalProfile ? `trace_${randomUUID()}` : null;
-      const runCitations = isGlobalProfile ? (globalCitationsSink?.citations ?? []) : null;
-      const contextTrace = isGlobalProfile
-        ? buildGlobalContextTrace({
-            citations: runCitations ?? [],
-            scope: resolvedScope,
-            finalState: output,
-            retrievalAttempts: globalRetrievalSink?.retrievalAttempts ?? []
-          })
-        : null;
+      // T10 双链路证据：模块 profile 也从工具 sink 取 citations/retrievalAttempts，生成同一形态的
+      // contextTrace + trace_id（web relay 对全部 profile 统一要求这两个字段，缺省即拒存）。
+      const traceId = `trace_${randomUUID()}`;
+      const runCitations = isGlobalProfile
+        ? (globalCitationsSink?.citations ?? [])
+        : (moduleCitationsSink?.citations ?? []);
+      const retrievalAttempts = isGlobalProfile
+        ? (globalRetrievalSink?.retrievalAttempts ?? [])
+        : (moduleCitationsSink?.retrievalAttempts ?? []);
+      const contextTrace = buildGlobalContextTrace({
+        citations: runCitations,
+        scope: resolvedScope,
+        finalState: output,
+        retrievalAttempts,
+      });
       await updateAgentRun({
         runId: run.id,
         status: 'completed',
@@ -462,13 +472,9 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
         traceId,
       });
 
-      // T4/P36d 阶段1a：冻结 SSE citations/contextTrace/trace_id 契约（前端消费留 P36d 阶段1b）。
-      // - citations?: GlobalChatCitation[] — 复合检索工具产出，只有 global profile 且工具确实产出
-      //   citations 时才带上，缺省即省略字段。
-      // - contextTrace?: GlobalChatContextTrace — 最小完整生成（route+retrievalTracks 有推导来源，
-      //   其余 4 子字段见 context-trace.ts 最小生成规则），只有 global profile 才生成。
-      // - trace_id?: string — 平台 traceId adapter（gateway 权威生成），只有 global profile 才生成；
-      //   snake_case 对齐既有协议级字段命名（run_id/latest_checkpoint_id），非 P36d 新造惯例。
+      // T4/P36d 阶段1a + T10：SSE citations/contextTrace/trace_id 契约——全部 profile 统一携带；
+      // citations 仅当检索工具确实产出时带上，缺省省略字段；contextTrace/trace_id 恒在
+      // （web relay 对缺失二者直接拒存）。
       yield {
         event: 'message_completed',
         id: eventId(run.id, 'message_completed'),
@@ -476,8 +482,8 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
           run_id: run.id,
           message: finalMessage,
           latest_checkpoint_id: latestCheckpointId,
-          ...(globalCitationsSink && globalCitationsSink.citations.length > 0
-            ? { citations: globalCitationsSink.citations }
+          ...(runCitations.length > 0
+            ? { citations: runCitations }
             : {}),
           ...(contextTrace ? { contextTrace } : {}),
           ...(traceId ? { trace_id: traceId } : {}),
