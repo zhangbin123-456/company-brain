@@ -103,7 +103,7 @@ filesRouter.post(
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       throw new PlatformError('请求体必须是 JSON 对象', 'invalid_input');
     }
-    const { engine, chunkSize, chunkOverlap, topK, minScore, refusalPolicy } = body as Record<string, unknown>;
+    const { engine, chunkSize, chunkOverlap } = body as Record<string, unknown>;
     if (engine !== 'traditional' && engine !== 'graph') {
       throw new PlatformError('engine 必须是 traditional 或 graph', 'invalid_input');
     }
@@ -113,22 +113,10 @@ filesRouter.post(
     if (chunkOverlap !== undefined && chunkOverlap !== null && (typeof chunkOverlap !== 'number' || chunkOverlap < 0 || chunkOverlap > 300)) {
       throw new PlatformError('chunkOverlap 必须是 0-300 的数字', 'invalid_input');
     }
-    if (topK !== undefined && topK !== null && (typeof topK !== 'number' || topK < 1 || topK > 30)) {
-      throw new PlatformError('topK 必须是 1-30 的数字', 'invalid_input');
-    }
-    if (minScore !== undefined && minScore !== null && (typeof minScore !== 'number' || minScore < 0 || minScore > 1)) {
-      throw new PlatformError('minScore 必须是 0-1 的数字', 'invalid_input');
-    }
-    if (refusalPolicy !== undefined && refusalPolicy !== null && typeof refusalPolicy !== 'string') {
-      throw new PlatformError('refusalPolicy 必须是字符串', 'invalid_input');
-    }
     const result = await processFile(ctx, fileId, {
       engine,
       chunkSize: typeof chunkSize === 'number' ? chunkSize : undefined,
       chunkOverlap: typeof chunkOverlap === 'number' ? chunkOverlap : undefined,
-      topK: typeof topK === 'number' ? topK : undefined,
-      minScore: typeof minScore === 'number' ? minScore : undefined,
-      refusalPolicy: typeof refusalPolicy === 'string' ? refusalPolicy : undefined,
     });
     return c.json({ result });
   }),

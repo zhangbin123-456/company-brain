@@ -21,3 +21,6 @@ export { loadDbFromPg, saveDbToPg, truncateAllPg } from "./platform-pg-store";
 
 // 求职版文件库：三档上传 + 审核转发。
 export * from "./files";
+
+// 求职版全局检索默认参数（Traditional RAG：返回条数/相似度阈值）。
+export * from "./search-defaults";

@@ -100,9 +100,6 @@ export function AdminPipelinePage() {
   const [engine, setEngine] = useState<EngineChoice>("traditional");
   const [chunkSize, setChunkSize] = useState("1200");
   const [chunkOverlap, setChunkOverlap] = useState("160");
-  const [topK, setTopK] = useState("10");
-  const [minScore, setMinScore] = useState("0");
-  const [refusalPolicy, setRefusalPolicy] = useState("none");
   const [run, setRun] = useState<IngestRun>({ status: "idle" });
   const [previewFile, setPreviewFile] = useState<FileRecord | null>(null);
 
@@ -145,9 +142,6 @@ export function AdminPipelinePage() {
         engine,
         chunkSize: engine === "traditional" && chunkSize.trim() ? Number(chunkSize) : undefined,
         chunkOverlap: engine === "traditional" && chunkOverlap.trim() ? Number(chunkOverlap) : undefined,
-        topK: engine === "traditional" && topK.trim() ? Number(topK) : undefined,
-        minScore: engine === "traditional" && minScore.trim() ? Number(minScore) : undefined,
-        refusalPolicy: engine === "traditional" ? refusalPolicy : undefined,
       });
       setRun({
         status: "running",
@@ -353,7 +347,7 @@ export function AdminPipelinePage() {
                     <p>
                       {engine === "graph"
                         ? "GraphRAG 自动完成实体/关系抽取与图谱写入，无需额外参数。"
-                        : "切片参数在入库处理时写入模块；检索参数记录于入库配置。"}
+                        : "切片参数在入库处理时写入模块，影响该文件的检索粒度。检索类参数（返回条数/相似度阈值）在系统接入页全局设置。"}
                     </p>
                   </header>
                   {engine === "traditional" ? (
@@ -391,51 +385,6 @@ export function AdminPipelinePage() {
                           />
                           <em>字符</em>
                         </div>
-                      </label>
-                      <label className="admin-parameter-field">
-                        <span>
-                          <b>检索返回条数 top-k</b>
-                          <small>单次检索返回的结果条数（1-30）</small>
-                        </span>
-                        <div className="admin-number-input">
-                          <input
-                            type="number"
-                            min={1}
-                            max={30}
-                            value={topK}
-                            onChange={(event) => setTopK(event.target.value)}
-                            disabled={busy}
-                          />
-                          <em>条</em>
-                        </div>
-                      </label>
-                      <label className="admin-parameter-field">
-                        <span>
-                          <b>相似度阈值</b>
-                          <small>低于阈值的检索结果被过滤（0-1，0 表示不过滤）</small>
-                        </span>
-                        <div className="admin-number-input">
-                          <input
-                            type="number"
-                            min={0}
-                            max={1}
-                            step={0.01}
-                            value={minScore}
-                            onChange={(event) => setMinScore(event.target.value)}
-                            disabled={busy}
-                          />
-                          <em>0-1</em>
-                        </div>
-                      </label>
-                      <label className="admin-parameter-field">
-                        <span>
-                          <b>拒答策略</b>
-                          <small>检索无相关结果时的回答策略（具体策略定义待确认，先预留）</small>
-                        </span>
-                        <select value={refusalPolicy} onChange={(event) => setRefusalPolicy(event.target.value)} disabled={busy}>
-                          <option value="none">不拒答（默认）</option>
-                          <option value="pending" disabled>策略待定义（预留）</option>
-                        </select>
                       </label>
                     </div>
                   ) : null}

@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { IdentityError, listTeams, listUsers, updateUserTeam } from '@ff/identity';
+import { PlatformError, getTraditionalSearchDefaults, updateTraditionalSearchDefaults } from '@ff/platform';
 import { protectedRoute } from '../lib/route';
 import { handleError } from '../lib/errors';
 import { toPublicUser } from '../lib/serializers';
@@ -64,5 +65,45 @@ adminRouter.put(
     }
     const user = await updateUserTeam(userId, teamId.trim());
     return c.json({ user: toPublicUser(user) });
+  }),
+);
+
+// GET /api/admin/search-defaults — 全局检索默认参数（Traditional RAG：返回条数/相似度阈值）。
+adminRouter.get(
+  '/admin/search-defaults',
+  protectedRoute('读取检索默认参数失败', async (c, ctx) => {
+    if (!ctx.isAdmin) {
+      return c.json({ error: 'forbidden', message: '仅管理员可查看检索默认参数' }, 403);
+    }
+    const defaults = await getTraditionalSearchDefaults();
+    return c.json({ defaults: { limit: defaults.limit, min_score: defaults.minScore } });
+  }),
+);
+
+// PUT /api/admin/search-defaults — 更新全局检索默认参数（null=恢复模块默认）。
+adminRouter.put(
+  '/admin/search-defaults',
+  protectedRoute('更新检索默认参数失败', async (c, ctx) => {
+    if (!ctx.isAdmin) {
+      return c.json({ error: 'forbidden', message: '仅管理员可修改检索默认参数' }, 403);
+    }
+    const body = await c.req.json().catch(() => {
+      throw new PlatformError('请求体必须是有效 JSON', 'invalid_input');
+    });
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new PlatformError('请求体必须是 JSON 对象', 'invalid_input');
+    }
+    const { limit, minScore } = body as Record<string, unknown>;
+    if (limit !== undefined && limit !== null && (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 30)) {
+      throw new PlatformError('limit 必须是 1-30 的整数或 null', 'invalid_input');
+    }
+    if (minScore !== undefined && minScore !== null && (typeof minScore !== 'number' || minScore < 0 || minScore > 1)) {
+      throw new PlatformError('minScore 必须是 0-1 的数字或 null', 'invalid_input');
+    }
+    const defaults = await updateTraditionalSearchDefaults({
+      limit: typeof limit === 'number' ? limit : null,
+      minScore: typeof minScore === 'number' ? minScore : null,
+    });
+    return c.json({ defaults: { limit: defaults.limit, min_score: defaults.minScore } });
   }),
 );

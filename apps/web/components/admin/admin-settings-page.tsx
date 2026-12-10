@@ -2,14 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { adminIntegrationSettings, type AdminIntegrationSettings } from "../../lib/fixtures/admin-governance";
+import { adminApi, describeApiError } from "../../lib/api";
+import { useAuth } from "../../lib/auth-context";
 import { AdminShell } from "./admin-pages";
 
 type FetchState = "loading" | "ready" | "fallback";
 
 export function AdminSettingsPage({ initialSettings }: { initialSettings?: AdminIntegrationSettings }) {
+  const auth = useAuth();
   const [settings, setSettings] = useState<AdminIntegrationSettings>(initialSettings ?? adminIntegrationSettings);
   const [state, setState] = useState<FetchState>(initialSettings ? "ready" : "loading");
   const [tests, setTests] = useState<Record<string, { status: "idle" | "testing" | "ok" | "fail"; latencyMs?: number; message?: string }>>({});
+  const [searchDefaultsDraft, setSearchDefaultsDraft] = useState<{ limit: string; minScore: string }>({ limit: "", minScore: "" });
+  const [searchDefaultsSaving, setSearchDefaultsSaving] = useState(false);
+  const [searchDefaultsError, setSearchDefaultsError] = useState<string | null>(null);
+  const [searchDefaultsSaved, setSearchDefaultsSaved] = useState(false);
   const [editingPolicies, setEditingPolicies] = useState(false);
   const [policyDraft, setPolicyDraft] = useState<Record<string, string>>({});
   const [policySaving, setPolicySaving] = useState(false);
@@ -24,6 +31,54 @@ export function AdminSettingsPage({ initialSettings }: { initialSettings?: Admin
   const [engineLinkDepthDraft, setEngineLinkDepthDraft] = useState<Record<string, string>>({});
   const [engineSaving, setEngineSaving] = useState(false);
   const [engineError, setEngineError] = useState<string | null>(null);
+
+  // 全局检索默认参数（Traditional RAG）：加载当前值到草稿。
+  useEffect(() => {
+    if (!auth.token) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const body = await adminApi.getSearchDefaults(auth.token!);
+        if (cancelled) return;
+        setSearchDefaultsDraft({
+          limit: body.defaults.limit === null ? "" : String(body.defaults.limit),
+          minScore: body.defaults.min_score === null ? "" : String(body.defaults.min_score),
+        });
+      } catch {
+        // 读取失败保持空草稿（=模块默认），保存时会重试
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [auth.token]);
+
+  async function saveSearchDefaults() {
+    if (!auth.token || searchDefaultsSaving) return;
+    const limitRaw = searchDefaultsDraft.limit.trim();
+    const minRaw = searchDefaultsDraft.minScore.trim();
+    const limit = limitRaw === "" ? null : Number(limitRaw);
+    const minScore = minRaw === "" ? null : Number(minRaw);
+    if (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > 30)) {
+      setSearchDefaultsError("返回条数需为 1-30 的整数，留空表示用模块默认");
+      return;
+    }
+    if (minScore !== null && (!Number.isFinite(minScore) || minScore < 0 || minScore > 1)) {
+      setSearchDefaultsError("相似度阈值需在 0-1 之间，留空表示不过滤");
+      return;
+    }
+    setSearchDefaultsSaving(true);
+    setSearchDefaultsError(null);
+    setSearchDefaultsSaved(false);
+    try {
+      await adminApi.updateSearchDefaults(auth.token, { limit, minScore });
+      setSearchDefaultsSaved(true);
+    } catch (error) {
+      setSearchDefaultsError(describeApiError(error));
+    } finally {
+      setSearchDefaultsSaving(false);
+    }
+  }
 
   async function testConnection(target: string) {
     setTests((prev) => ({ ...prev, [target]: { status: "testing" } }));
@@ -544,6 +599,34 @@ export function AdminSettingsPage({ initialSettings }: { initialSettings?: Admin
           <p>按引擎覆盖检索召回数量（TopK，1～30）；Naive RAG 额外可设引用相对强度阈值（0～1，归一化 RRF 过滤弱引用，仅该引擎有此层）。留空=用各检索路径默认值，均不影响平台重排层。</p>
         </div>
         <div className="settings-policy-list">
+          <article className="settings-policy-edit settings-search-defaults">
+            <b>Traditional RAG 全局默认</b>
+            <input
+              type="number"
+              min={1}
+              max={30}
+              step={1}
+              placeholder="返回条数（默认 10）"
+              value={searchDefaultsDraft.limit}
+              onChange={(event) => setSearchDefaultsDraft((prev) => ({ ...prev, limit: event.target.value }))}
+              disabled={searchDefaultsSaving}
+            />
+            <input
+              type="number"
+              min={0}
+              max={1}
+              step={0.05}
+              placeholder="相似度阈值（默认不过滤）"
+              value={searchDefaultsDraft.minScore}
+              onChange={(event) => setSearchDefaultsDraft((prev) => ({ ...prev, minScore: event.target.value }))}
+              disabled={searchDefaultsSaving}
+            />
+            <button type="button" onClick={() => void saveSearchDefaults()} disabled={searchDefaultsSaving}>
+              {searchDefaultsSaving ? "保存中..." : "保存"}
+            </button>
+            {searchDefaultsSaved ? <em className="settings-search-defaults-saved">已保存</em> : null}
+            {searchDefaultsError ? <em className="settings-search-defaults-error">{searchDefaultsError}</em> : null}
+          </article>
           {engineError ? <div className="settings-policy-error">{engineError}</div> : null}
           {settings.engine_retrieval.map((item) => {
             if (editingEngines) {

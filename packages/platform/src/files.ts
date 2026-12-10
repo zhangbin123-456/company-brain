@@ -32,12 +32,6 @@ export type FileRecord = {
 export type FilePipelineParams = {
   chunk_size: number | null;
   chunk_overlap: number | null;
-  /** 检索返回条数（1-30，模块检索 limit；默认 10） */
-  top_k: number | null;
-  /** 相似度阈值（0-1，模块检索 min_score；0=不过滤） */
-  min_score: number | null;
-  /** 拒答策略（暂无现成定义，预留字段） */
-  refusal_policy: string | null;
 };
 
 export type PlatformErrorCode =
@@ -431,9 +425,6 @@ export type FileProcessInput = {
   engine: 'traditional' | 'graph';
   chunkSize?: number;
   chunkOverlap?: number;
-  topK?: number;
-  minScore?: number;
-  refusalPolicy?: string | null;
 };
 
 export type FileProcessResult = {
@@ -473,11 +464,6 @@ export async function processFile(
   const params: FilePipelineParams = {
     chunk_size: typeof input.chunkSize === 'number' ? input.chunkSize : null,
     chunk_overlap: typeof input.chunkOverlap === 'number' ? input.chunkOverlap : null,
-    top_k: typeof input.topK === 'number' ? input.topK : null,
-    min_score: typeof input.minScore === 'number' ? input.minScore : null,
-    refusal_policy: typeof input.refusalPolicy === 'string' && input.refusalPolicy.trim()
-      ? input.refusalPolicy
-      : null,
   };
 
   if (input.engine === 'traditional') {

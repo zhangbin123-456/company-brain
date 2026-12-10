@@ -5,6 +5,7 @@ import {
   type ModuleHttpRequest,
 } from '@ff/gateway';
 import type { GlobalChatCitation } from '@ff/platform/platform-store';
+import { getTraditionalSearchDefaults } from '@ff/platform';
 import { ToolMessage } from '@langchain/core/messages';
 import { tool, type StructuredToolInterface } from '@langchain/core/tools';
 import { z } from 'zod';
@@ -597,8 +598,15 @@ async function invokeModuleHttpTool(
   call: ModuleHttpCall,
 ): Promise<ModuleToolOutput> {
   switch (definition.toolName) {
-    case 'traditional_search':
-      return runSimpleRequest(call, 'traditional-rag', user, { method: 'POST', path: '/traditional/search', body: definedFields(input, ['query', 'limit', 'source_id', 'document_id', 'file_types']) });
+    case 'traditional_search': {
+      // 全局检索默认参数（系统接入页设置）：工具未显式传 limit 时用全局默认；
+      // 相似度阈值总是注入（0/未设置=不过滤，模块行为不变）。
+      const defaults = await getTraditionalSearchDefaults();
+      const body = definedFields(input, ['query', 'limit', 'source_id', 'document_id', 'file_types']) as Record<string, unknown>;
+      if (body.limit === undefined && defaults.limit !== null) body.limit = defaults.limit;
+      if (defaults.minScore !== null && defaults.minScore > 0) body.min_score = defaults.minScore;
+      return runSimpleRequest(call, 'traditional-rag', user, { method: 'POST', path: '/traditional/search', body });
+    }
     case 'traditional_query_table':
       return runSimpleRequest(call, 'traditional-rag', user, { method: 'POST', path: '/traditional/tables/query', body: definedFields(input, ['query', 'operation', 'aggregate', 'table_id', 'source_id', 'document_id', 'sheet_name', 'column', 'group_by', 'sort_column', 'sort_direction', 'filters', 'columns', 'limit']) });
     case 'traditional_get_document':

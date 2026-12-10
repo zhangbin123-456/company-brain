@@ -12604,3 +12604,46 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* 系统接入页：Traditional RAG 全局检索默认参数行 */
+.settings-search-defaults {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+}
+
+.settings-search-defaults input {
+  width: 180px;
+}
+
+.settings-search-defaults button {
+  min-height: 34px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.settings-search-defaults-saved {
+  color: var(--success, #2f855a);
+  font-size: 12px;
+  font-weight: 700;
+  font-style: normal;
+}
+
+.settings-search-defaults-error {
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 700;
+  font-style: normal;
+}

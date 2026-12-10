@@ -853,14 +853,7 @@ export const filesApi = {
   process(
     token: string,
     fileId: string,
-    input: {
-      engine: "traditional" | "graph";
-      chunkSize?: number;
-      chunkOverlap?: number;
-      topK?: number;
-      minScore?: number;
-      refusalPolicy?: string;
-    },
+    input: { engine: "traditional" | "graph"; chunkSize?: number; chunkOverlap?: number },
     signal?: AbortSignal,
   ) {
     return requestJson<{ result: { engine: string; refId: string; documentId: string } }>(
@@ -925,6 +918,21 @@ export const adminApi = {
       body: { teamId },
       signal,
     });
+  },
+  // 全局检索默认参数（Traditional RAG：返回条数 limit / 相似度阈值 min_score，null=模块默认）
+  getSearchDefaults(token: string, signal?: AbortSignal) {
+    return requestJson<{ defaults: { limit: number | null; min_score: number | null } }>(
+      platformBaseUrl,
+      "/admin/search-defaults",
+      { token, signal },
+    );
+  },
+  updateSearchDefaults(token: string, input: { limit?: number | null; minScore?: number | null }, signal?: AbortSignal) {
+    return requestJson<{ defaults: { limit: number | null; min_score: number | null } }>(
+      platformBaseUrl,
+      "/admin/search-defaults",
+      { method: "PUT", token, body: input, signal },
+    );
   },
 };
 
