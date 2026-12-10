@@ -8,9 +8,22 @@ import { toPublicUser } from '../lib/serializers';
 export const adminRouter = new Hono();
 
 // GET /api/teams — 团队公开列表（注册与变更团队下拉使用）。
+// identity listTeams() 返回 camelCase（registrationEnabled/isDefault/...），
+// 前端 DTO 约定为 snake_case（与 users/files 序列化一致），在此统一映射。
 adminRouter.get('/teams', async (c) => {
   try {
-    return c.json({ teams: await listTeams() });
+    const teams = await listTeams();
+    return c.json({
+      teams: teams.map((team) => ({
+        id: team.id,
+        name: team.name,
+        organization_id: team.organizationId,
+        active: team.active,
+        registration_enabled: team.registrationEnabled,
+        is_default: team.isDefault,
+        sort_order: team.sortOrder,
+      })),
+    });
   } catch (error) {
     return handleError(c, error, '读取团队列表失败');
   }
