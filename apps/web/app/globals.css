@@ -3753,7 +3753,6 @@ img, svg, canvas {
 }
 
 .admin-pipeline-layout {
-  display: grid;
   grid-template-columns: minmax(640px, 1fr) 340px;
   gap: 14px;
   align-items: start;
