@@ -103,7 +103,7 @@ def detect_file_type(filename: str) -> str:
     suffix = PurePath(filename).suffix.lower()
     file_type = EXTENSION_TO_FILE_TYPE.get(suffix)
     if not file_type:
-        raise GraphRagError("不支持的文件类型：GraphRAG v1 仅支持 Markdown 和 TXT", "unsupported_file_type")
+        raise GraphRagError("不支持的文件类型：GraphRAG v1 仅支持 Markdown/TXT/CSV/XLSX（CSV/XLSX 走结构化入图）", "unsupported_file_type")
     return file_type
 
 
@@ -114,6 +114,24 @@ def assert_valid_text(text: str) -> str:
     if len(normalized) > 2_000_000:
         raise GraphRagError("文档内容不能超过 2000000 字符")
     return normalized
+
+
+def _decode_upload_content(file_type: str, content: bytes) -> tuple[str, str | None]:
+    """上传字节 → (入库文本, 内容摘要)。
+
+    - xlsx：二进制(zip 容器)。latin-1 无损映射进 TEXT 列，摘要按原始字节算；
+      ingest 阶段按 metadata.content_encoding 还原 bytes 走结构化直灌(FR-326)。
+    - 其余类型：必须是 UTF-8 文本，诚实拒收二进制。
+    """
+    if file_type == "xlsx":
+        text = content.decode("latin-1")
+        if len(text) > 2_000_000:
+            raise GraphRagError("文档内容不能超过 2000000 字符")
+        return text, sha256(content).hexdigest()
+    try:
+        return assert_valid_text(content.decode("utf-8")), None
+    except UnicodeDecodeError as exc:
+        raise GraphRagError("文件必须是 UTF-8 编码文本", "unsupported_file_type") from exc
 
 
 def _find_active_document_by_hash(source_id: str, content_hash: str) -> GraphDocument | None:
@@ -146,8 +164,12 @@ def _admit_processing_document(
     file_type: str,
     text: str,
     metadata: dict,
+    *,
+    content_digest: str | None = None,
 ) -> DocumentAdmission:
-    digest = sha256(text.encode("utf-8")).hexdigest()
+    # xlsx 等二进制入库文本为 latin-1 无损映射，摘要须按原始字节算(调用方传入)，
+    # 不能用 text.encode("utf-8")(latin-1 高位字节编码会失败)。
+    digest = content_digest or sha256(text.encode("utf-8")).hexdigest()
     document_id = str(uuid4())
     with get_connection() as connection:
         with connection.cursor() as cursor:
@@ -301,17 +323,19 @@ async def create_uploaded_document(
         raise GraphRagError("上传文件不能为空")
     original_filename = safe_original_filename(filename)
     file_type = detect_file_type(original_filename)
-    try:
-        text = assert_valid_text(content.decode("utf-8"))
-    except UnicodeDecodeError as exc:
-        raise GraphRagError("文件必须是 UTF-8 编码文本", "unsupported_file_type") from exc
+    text, content_digest = _decode_upload_content(file_type, content)
+    metadata = {"content_type": content_type, "size_bytes": len(content), "ingest_type": "upload"}
+    if file_type == "xlsx":
+        # 二进制暂存为 latin-1 文本，ingest 阶段按此标记还原原始 bytes。
+        metadata["content_encoding"] = "latin-1"
     admission = _admit_processing_document(
         user,
         source_id,
         original_filename,
         file_type,
         text,
-        {"content_type": content_type, "size_bytes": len(content), "ingest_type": "upload"},
+        metadata,
+        content_digest=content_digest,
     )
     # C1：插入 processing 行后立即返回，LightRAG 重写入移到后台任务 process_document_ingest。
     return admission.document
@@ -366,10 +390,11 @@ async def create_and_schedule_uploaded_document(
         raise GraphRagError("上传文件不能为空")
     original_filename = safe_original_filename(filename)
     file_type = detect_file_type(original_filename)
-    try:
-        text = assert_valid_text(content.decode("utf-8"))
-    except UnicodeDecodeError as exc:
-        raise GraphRagError("文件必须是 UTF-8 编码文本", "unsupported_file_type") from exc
+    text, content_digest = _decode_upload_content(file_type, content)
+    metadata = {"content_type": content_type, "size_bytes": len(content), "ingest_type": "upload"}
+    if file_type == "xlsx":
+        # 二进制暂存为 latin-1 文本，ingest 阶段按此标记还原原始 bytes。
+        metadata["content_encoding"] = "latin-1"
     async with get_admission_lock(source_id):
         admission = _admit_processing_document(
             user,
@@ -377,7 +402,8 @@ async def create_and_schedule_uploaded_document(
             original_filename,
             file_type,
             text,
-            {"content_type": content_type, "size_bytes": len(content), "ingest_type": "upload"},
+            metadata,
+            content_digest=content_digest,
         )
         return await _schedule_admission(admission)
 
@@ -507,6 +533,11 @@ async def process_document_ingest(
     # 删除屏障仅覆盖 repo 既有文本入图;结构化并发删除隔离归 P15/后续,不在本次范围)。
     document = await get_document_by_id(document_id)
     if document is not None and is_structured_file_type(document.file_type):
+        # xlsx 上传时以 latin-1 无损暂存字节(content_text 为 TEXT 列)，此处还原
+        # 原始 bytes，供 parse_table_bytes 按 PK 魔数识别走 openpyxl 解析(FR-326)。
+        content: bytes | str = text
+        if document.metadata.get("content_encoding") == "latin-1":
+            content = text.encode("latin-1")
         try:
             from graph_rag.core.csv_kg import ingest_structured_document
 
@@ -514,7 +545,7 @@ async def process_document_ingest(
                 ingest_structured_document(
                     source,
                     document_id,
-                    text,
+                    content,
                     document.original_filename,
                     _lease=lease,
                 ),

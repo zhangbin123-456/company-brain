@@ -8353,6 +8353,59 @@ function shouldUseRealRagModules() {
   return mode !== "local" && mode !== "mock";
 }
 
+/**
+ * 文件管线（管线页入库）完成登记：把 ready 的管线文件来源登记进 moduleReferences，
+ * 让全域问答检索（retrieveRealGlobalCitations）能看到管线页入库的文件。
+ *
+ * 幂等：按 (engine, sourceId) 匹配既有 ref——同一 source 内多文件共享一条 ref，
+ * 重复完成/重试只更新最新 document 与 metadata，不堆叠重复来源。
+ * 场景式入库路径（executeIngestQueueJob）有自己独立的登记逻辑，二者互不重叠。
+ */
+export async function registerFileModuleReference(input: {
+  fileId: string;
+  engine: AdminRagEngine;
+  moduleId: StoreModuleId;
+  sourceId: string;
+  sourceName: string;
+  sourceKind: "private" | "public";
+  objectId: string;
+  accessControl: StoredAccessControl;
+  metadata: Record<string, unknown>;
+}): Promise<StoredModuleReference> {
+  return withDbLock(async () => {
+    const db = await readDb();
+    const refs = db.moduleReferences ?? [];
+    const existingIndex = refs.findIndex(
+      (ref) => ref.engine === input.engine && ref.sourceId === input.sourceId
+    );
+    const now = new Date().toISOString();
+    const reference: StoredModuleReference = {
+      id: existingIndex >= 0 ? refs[existingIndex].id : `module_ref_${randomUUID()}`,
+      // 文件管线不隶属场景：scenarioId 留空，场景删除清理（按 scenarioId）不会误伤此 ref。
+      scenarioId: "",
+      sourceFileId: input.fileId,
+      engine: input.engine,
+      moduleId: input.moduleId,
+      sourceId: input.sourceId,
+      sourceName: input.sourceName,
+      sourceKind: input.sourceKind,
+      objectKind: "document",
+      objectId: input.objectId,
+      documentId: input.objectId,
+      status: "ready",
+      accessControl: input.accessControl,
+      metadata: input.metadata,
+      createdAt: existingIndex >= 0 ? refs[existingIndex].createdAt : now
+    };
+    const next = [...refs];
+    if (existingIndex >= 0) next[existingIndex] = reference;
+    else next.unshift(reference);
+    db.moduleReferences = next;
+    await writeDb(db);
+    return reference;
+  });
+}
+
 function moduleIdForEngine(engine: AdminRagEngine): StoreModuleId {
   if (engine === "Gbrain") return "nano-brain";
   if (engine === "Naive RAG") return "traditional-rag";

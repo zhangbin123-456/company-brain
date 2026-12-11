@@ -7,7 +7,10 @@ G-6 心脏(FR-326~331 / spec §6 CSV→KG 映射契约 / AC-4/5/6/7):
   **不调 LLM 抽取**(`llm_model_func` 零调用)、实体名与单元格**逐字一致**(无 LLM 改写)。
   区别于"把 CSV 当文本喂 LLM 乱抽"(AM-710)。
 - **列类型推断契约**(FR-327 / AM-708)：按表头关键词把每列判为
-  实体列(entity)/ 属性列(attribute)/ 关系列(relation)，各带 (role, confidence)。
+  实体列(entity)/ 属性列(attribute)/ 关系列(relation)/ **类别列(category)**，各带 (role, confidence)。
+- **节点化映射(整行封装修复)**：主体实体优先取名称类实体列(客户名称)；行业/签约模块等类别列
+  跨行去重成独立节点(行业/产品)并挂 (主体)-[属于/签约]->(类别) 关系；人员列挂 [对接/负责]；
+  编号类列归属性；主体描述只保留编号/状态精简短字段，完整行文本在 chunk 供检索。
 - **N 行批量 + file_path 锚点**(FR-328/329/336 / AM-709)：N 行 → N 个主体实体，
   每实体带 `file_path` 锚点指向该表(贯通 011 检索侧 references)。
 - **脏数据韧性 · 部分成功可见**(FR-331 / AM-711)：空列跳过、malformed 行进诊断报告，
@@ -31,21 +34,28 @@ _NO_INGEST_LEASE = object()
 
 # ── 列角色推断关键词(SSOT，防魔法串散落)──────────────────────────────────────────────
 #
-# 顺序敏感：person → supplier → customer → relation → 通用名 → attribute。
-# 关系列关键词刻意**不含裸「所属」**——「所属行业」是属性(行业)、「所属集团」才是关系(集团)。
+# 顺序敏感：person → id → supplier → customer → relation → 通用名 → category → attribute。
+# 关系列关键词刻意**不含裸「所属」**——「所属行业」是类别(行业)、「所属集团」才是关系(集团)。
 
-_PERSON_KEYS = ("对接人", "联系人", "负责人", "经办人", "接口人", "联系", "对接", "contact")
+_PERSON_KEYS = ("对接人", "联系人", "负责人", "经办人", "接口人", "联系", "对接", "经理", "contact")
+# 「经理」放 person：客户成功经理同时含「客户」与「经理」，person 检查在 customer 之前先命中 → 人员列(修正)。
 _SUPPLIER_KEYS = ("供应商", "供货商", "供货", "supplier", "vendor")
 _CUSTOMER_KEYS = ("客户", "customer", "client")
+# 编号类列归属性：客户编号不是实体(编号不应成为节点名)，合同号/序号同理。
+_ID_KEYS = ("编号", "序号", "代码", "code", "id", "no")
 # 关系列 = 指向另一实体的外键(集团/母公司/上级单位…)，非普通类别属性。
 _RELATION_KEYS = ("集团", "母公司", "总公司", "上级", "隶属", "关联方", "所属公司", "所属单位", "所属机构", "所属集团", "group")
 # 通用实体名列(既非客户也非供应商也非人员，落「组织」)。
 _ORG_NAME_KEYS = ("公司名", "单位名", "机构名", "企业名", "组织名")
 _NAME_SUFFIXES = ("名称", "名")
+# 类别列 = 取值应节点化的枚举/分类列(行业/模块/产品…)：跨行去重成独立节点并挂关系，
+# 不再被拼进主体实体描述(修复"整行封装"复合字符串)。
+_CATEGORY_KEYS = ("行业", "领域", "类型", "分类", "品类", "模块", "产品", "category", "industry")
 
 ROLE_ENTITY = "entity"
 ROLE_ATTRIBUTE = "attribute"
 ROLE_RELATION = "relation"
+ROLE_CATEGORY = "category"
 ROLE_SKIP = "skip"
 
 TYPE_CUSTOMER = "客户"
@@ -72,8 +82,8 @@ def _contains_any(haystack: str, needles: tuple[str, ...]) -> bool:
 def infer_column_roles(headers: list[str]) -> dict[str, ColumnRole]:
     """FR-327 / AM-708:逐列推断角色 (role, confidence)。
 
-    - 客户名称 → 实体列(客户)、对接人 → 实体列(人员)、注册资本/所属行业 → 属性列、
-      所属集团 → 关系列(外键指向另一实体)。
+    - 客户名称 → 实体列(客户)、对接人/客户成功经理 → 实体列(人员)、注册资本/合同号 → 属性列、
+      行业/签约模块 → 类别列(节点化)、所属集团 → 关系列(外键指向另一实体)。
     - 空/空白表头 → skip(不建实体、不建属性)。
     """
     roles: dict[str, ColumnRole] = {}
@@ -87,6 +97,10 @@ def infer_column_roles(headers: list[str]) -> dict[str, ColumnRole]:
             continue
         if _contains_any(header, _PERSON_KEYS):
             role = ColumnRole(header, index, ROLE_ENTITY, 0.9, entity_type=TYPE_PERSON)
+        elif _contains_any(header, _ID_KEYS):
+            # 编号/序号/代码类列是属性不是实体(客户编号不应成为节点名)。先于 supplier/customer 检查，
+            # 保证「供应商编号」这类列也归属性。
+            role = ColumnRole(header, index, ROLE_ATTRIBUTE, 0.9, reason="id_like_column")
         elif _contains_any(header, _SUPPLIER_KEYS):
             role = ColumnRole(header, index, ROLE_ENTITY, 0.9, entity_type=TYPE_SUPPLIER)
         elif _contains_any(header, _CUSTOMER_KEYS):
@@ -95,10 +109,64 @@ def infer_column_roles(headers: list[str]) -> dict[str, ColumnRole]:
             role = ColumnRole(header, index, ROLE_RELATION, 0.85, entity_type=TYPE_ORG)
         elif _contains_any(header, _ORG_NAME_KEYS) or any(header.endswith(sfx) for sfx in _NAME_SUFFIXES):
             role = ColumnRole(header, index, ROLE_ENTITY, 0.7, entity_type=TYPE_ORG)
+        elif _contains_any(header, _CATEGORY_KEYS):
+            role = ColumnRole(header, index, ROLE_CATEGORY, 0.8, reason="category_column")
         else:
             role = ColumnRole(header, index, ROLE_ATTRIBUTE, 0.6)
         roles[header] = role
     return roles
+
+
+# ── 类别列 → 节点类型/关系语义映射(修复"整行封装"：行业/模块节点化)──────────────
+
+# 类别节点类型标签：按表头关键词映射(签约模块→产品、行业→行业)。
+_CATEGORY_TYPE_LABELS = (
+    ("行业", "行业"),
+    ("领域", "领域"),
+    ("类型", "类型"),
+    ("分类", "分类"),
+    ("品类", "品类"),
+    ("模块", "产品"),
+    ("产品", "产品"),
+)
+
+# 类别关系语义：(边 description 动词, keywords)。Neo4j 边类型固定 DIRECTED(无向)，
+# 语义只能落在边属性上(LightRAG ainsert_custom_kg 约束)。
+_CATEGORY_RELATION_META = {
+    "行业": ("属于", "行业,属于"),
+    "领域": ("属于", "领域,属于"),
+    "产品": ("签约", "签约,产品,模块"),
+}
+
+_CATEGORY_VALUE_SEPARATORS = (",", "，", ";", "；", "、", "/")
+
+
+def category_node_type(header: str) -> str:
+    for key, label in _CATEGORY_TYPE_LABELS:
+        if _contains_any(header, (key,)):
+            return label
+    return header
+
+
+def category_relation_meta(header: str) -> tuple[str, str]:
+    """类别列的关系语义 (verb, keywords)。verb 用于边 description，keywords 用于边检索。"""
+    label = category_node_type(header)
+    return _CATEGORY_RELATION_META.get(label, (f"关联{label}", f"{label},关联"))
+
+
+def split_category_values(value: str) -> list[str]:
+    """多值单元格拆分(签约模块 "ClassicRAG,GraphCore" → 2 个产品节点)。"""
+    parts = [value]
+    for sep in _CATEGORY_VALUE_SEPARATORS:
+        parts = [piece for chunk in parts for piece in chunk.split(sep)]
+    return [piece.strip() for piece in parts if piece.strip()]
+
+
+def person_relation_meta(person_header: str) -> tuple[str, str]:
+    """人员列的关系语义：经理/负责人 → 负责；否则 → 对接(既有模板)。"""
+    if _contains_any(person_header, ("经理", "负责人")):
+        return ("负责", "负责,对接")
+    return ("对接", "对接,联系人")
 
 
 # ── CSV / xlsx 解析(非 UTF-8 诚实拒收;xlsx 与 CSV 走同一 rows→records 路径)──────────────
@@ -246,8 +314,10 @@ def _row_text(headers: list[str], record: dict) -> str:
 def build_custom_kg(headers: list[str], records: list[dict], *, filename: str, doc_id: str) -> BuildResult:
     """把行列映射为 LightRAG `custom_kg`(entities/relationships/chunks)+ 诊断报告。
 
-    - 主体实体列 = 第一个非人员实体列(客户/供应商/组织)；无则第一个实体列。
-    - 每行：主体成实体、人员列成人员实体 + (主体)-[对接]->(人员)、关系列成组织实体 + (主体)-[所属]->(组织)。
+    - 主体实体列 = 优先名称类实体列(客户名称)，其次第一个非人员实体列；编号类列(客户编号)已归属性。
+    - 每行：主体成实体、类别列(行业/签约模块)值跨行去重成独立节点 + (主体)-[属于/签约]->(类别)、
+      人员列成人员实体 + (主体)-[对接/负责]->(人员)、关系列成组织实体 + (主体)-[所属]->(组织)。
+    - 主体实体描述只保留编号/状态等精简短字段(不再整行封装)；完整行文本仍在 chunk 供检索。
     - 空列(整列空)/空白表头列 → skipped_columns(不建空实体)。
     - malformed 行(缺主体值 / 字段数溢出)→ diagnostics(可见)，不整表失败、不静默丢。
     """
@@ -258,13 +328,22 @@ def build_custom_kg(headers: list[str], records: list[dict], *, filename: str, d
     person_cols = [h for h in entity_cols if roles[h].entity_type == TYPE_PERSON]
     org_entity_cols = [h for h in entity_cols if roles[h].entity_type != TYPE_PERSON]
     relation_cols = [h for h in valid_headers if roles[h].role == ROLE_RELATION]
+    category_cols = [h for h in valid_headers if roles[h].role == ROLE_CATEGORY]
     attribute_cols = [h for h in valid_headers if roles[h].role == ROLE_ATTRIBUTE]
 
     primary_cols = org_entity_cols or entity_cols
     if not primary_cols:
         raise GraphRagError("无法识别任何实体列，无法结构化入图", "no_entity_column")
-    primary_col = primary_cols[0]
+    # 优先名称类实体列(客户名称)，避免把编号/代码列当主体(修复 ZY-C-XXXX 编号成为节点名)。
+    name_like = [c for c in primary_cols if c.endswith("名称") or c.endswith("名")]
+    primary_col = name_like[0] if name_like else primary_cols[0]
     primary_type = roles[primary_col].entity_type or TYPE_ORG
+
+    # 描述只保留编号类 + 状态类属性(简短)，其余属性仍通过行 chunk 供检索兜底。
+    desc_cols = [
+        h for h in attribute_cols
+        if _contains_any(h, _ID_KEYS) or _contains_any(h, ("状态", "status"))
+    ]
 
     skipped_columns: list[dict] = []
     # 空白表头列 → skip。
@@ -293,6 +372,13 @@ def build_custom_kg(headers: list[str], records: list[dict], *, filename: str, d
             "file_path": filename,
         })
 
+    def add_relationship(src: str, tgt: str, description: str, keywords: str, source_id: str) -> None:
+        relationships.append({
+            "src_id": src, "tgt_id": tgt,
+            "description": description, "keywords": keywords,
+            "weight": 1.0, "source_id": source_id, "file_path": filename,
+        })
+
     for i, record in enumerate(records):
         row_no = i + 1  # 1-based 数据行号(不含表头)
         primary_val = str(record.get(primary_col, "") or "").strip()
@@ -318,27 +404,52 @@ def build_custom_kg(headers: list[str], records: list[dict], *, filename: str, d
             "chunk_order_index": i,
         })
 
-        # 主体实体描述由属性列合成(跳过空列)。
-        attr_bits = []
-        for a in attribute_cols:
+        # 主体实体：描述只含编号/状态精简短字段(不整行封装)。
+        desc_bits = []
+        for a in desc_cols:
             if a in empty_cols:
                 continue
             v = str(record.get(a, "") or "").strip()
             if v:
-                attr_bits.append(f"{a}={v}")
-        add_entity(primary_val, primary_type, source_id, "；".join(attr_bits))
+                desc_bits.append(f"{a}={v}")
+        add_entity(primary_val, primary_type, source_id, "；".join(desc_bits))
 
-        # 人员列 → 人员实体 + (主体)-[对接]->(人员)。
-        for pc in person_cols:
-            pv = str(record.get(pc, "") or "").strip()
-            if not pv:
+        # 类别列(行业/签约模块…)→ 独立节点 + (主体)-[属于/签约]->(类别)。多值单元格拆分。
+        row_category_targets: set[tuple[str, str]] = set()
+        for cc in category_cols:
+            if cc in empty_cols:
                 continue
-            add_entity(pv, TYPE_PERSON, source_id, f"{primary_val} 的对接人")
-            relationships.append({
-                "src_id": primary_val, "tgt_id": pv,
-                "description": f"{primary_val} 对接 {pv}", "keywords": "对接,联系人",
-                "weight": 1.0, "source_id": source_id, "file_path": filename,
-            })
+            raw_value = str(record.get(cc, "") or "").strip()
+            if not raw_value:
+                continue
+            node_type = category_node_type(cc)
+            verb, keywords = category_relation_meta(cc)
+            for value in split_category_values(raw_value):
+                key = (node_type, value)
+                if key in row_category_targets:
+                    continue  # 同值同类型去重，避免重复关系
+                row_category_targets.add(key)
+                add_entity(value, node_type, source_id, f"{node_type}类目")
+                add_relationship(
+                    primary_val, value,
+                    f"{primary_val}{verb}{value}", keywords, source_id,
+                )
+
+        # 人员列 → 人员实体 + (主体)-[对接/负责]->(人员)。经理/负责人语义为「负责」。
+        row_person_targets: set[str] = set()
+        for pc in person_cols:
+            if pc in empty_cols:
+                continue
+            verb, keywords = person_relation_meta(pc)
+            for pv in split_category_values(str(record.get(pc, "") or "").strip()):
+                if not pv or pv in row_person_targets:
+                    continue
+                row_person_targets.add(pv)
+                add_entity(pv, TYPE_PERSON, source_id, f"{primary_val} 的{pc}")
+                if verb == "负责":
+                    add_relationship(primary_val, pv, f"{pv} {verb} {primary_val}", keywords, source_id)
+                else:
+                    add_relationship(primary_val, pv, f"{primary_val} {verb} {pv}", keywords, source_id)
 
         # 关系列 → 组织实体 + (主体)-[所属]->(组织)。
         for rc in relation_cols:
@@ -346,11 +457,7 @@ def build_custom_kg(headers: list[str], records: list[dict], *, filename: str, d
             if not rv:
                 continue
             add_entity(rv, TYPE_ORG, source_id, f"{rc}")
-            relationships.append({
-                "src_id": primary_val, "tgt_id": rv,
-                "description": f"{primary_val} 所属 {rv}", "keywords": "所属,隶属",
-                "weight": 1.0, "source_id": source_id, "file_path": filename,
-            })
+            add_relationship(primary_val, rv, f"{primary_val} 所属 {rv}", "所属,隶属", source_id)
         success_rows += 1
 
     # 去重计数(与 LightRAG ainsert_custom_kg 语义一致：实体按 entity_name、关系按 sorted 端点对)。

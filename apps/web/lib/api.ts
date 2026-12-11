@@ -258,6 +258,15 @@ export type GraphDocument = {
 
 export type GraphSearchMode = "auto" | "local" | "global" | "hybrid" | "naive" | "mix";
 
+export type GraphStats = {
+  entities: number;
+  entity_rows: number;
+  relations: number;
+  sources: number;
+  sample_entities: string[];
+  duplicate_candidates: string[];
+};
+
 export type GraphSearchInput = {
   query: string;
   limit?: number;
@@ -870,6 +879,14 @@ export const filesApi = {
       signal,
     });
   },
+  // 管理员删除文件（purge 模块数据，删除后可重新上传入库）。
+  remove(token: string, fileId: string, signal?: AbortSignal) {
+    return requestJson<{ deleted: true }>(platformBaseUrl, `/files/${encodeURIComponent(fileId)}`, {
+      method: "DELETE",
+      token,
+      signal,
+    });
+  },
   // 预览原始文件：文本类型返回 text，PDF 等二进制返回 blob（text/blob 互斥）。
   preview: async (token: string, fileId: string, signal?: AbortSignal) => {
     const response = await fetch(`${platformBaseUrl}/files/${encodeURIComponent(fileId)}/preview`, {
@@ -1168,6 +1185,9 @@ export const graphApi = {
       body: input,
       signal,
     });
+  },
+  getStats(token: string, signal?: AbortSignal) {
+    return requestJson<GraphStats>(platformBaseUrl, "/graph/graph-stats", { token, signal });
   },
 };
 

@@ -455,6 +455,95 @@ async function main() {
     check('图谱链路：新入库文件可检索', resultContains(graphResults, GRAPH_TOKEN, '星尘科技'), `${graphResults.length} 条结果`);
   }
 
+  {
+    // GraphRAG 链路入库：csv 文件（private）走 graph 引擎 → 结构化直灌后图谱检索命中
+    const graphCsvName = `${MARK}-图谱链路.csv`;
+    const graphCsvForm = new FormData();
+    graphCsvForm.set('visibility', 'private');
+    graphCsvForm.set(
+      'file',
+      toUploadFile(
+        graphCsvName,
+        'text/csv',
+        new TextEncoder().encode(`客户名称,对接人,行业\n${GRAPH_TOKEN} 星云网络,张明,卫星通信\n`),
+      ),
+    );
+    const graphCsvCreated = await requestJson('/files', { method: 'POST', token: zhang.token, form: graphCsvForm });
+    check(`上传图谱链路 CSV ${graphCsvName}`, graphCsvCreated?.file?.review_status === 'awaiting_review');
+    const graphCsvIngested = await ingestWhenReady(admin.token, graphCsvCreated.file.id, graphCsvName, 'graph');
+    check(
+      '入库（GraphRAG·CSV 结构化直灌）并记录引擎',
+      graphCsvIngested?.file?.review_status === 'ready' && graphCsvIngested?.file?.pipeline_engine === 'graph',
+      `review_status=${graphCsvIngested?.file?.review_status} engine=${graphCsvIngested?.file?.pipeline_engine}`,
+    );
+    const graphCsvHits = await requestJson('/graph/search', {
+      method: 'POST',
+      token: zhang.token,
+      body: { query: `${GRAPH_TOKEN} 星云网络的对接人` },
+    });
+    const graphCsvResults = graphCsvHits?.results ?? [];
+    check('图谱链路：CSV 结构化实体可检索', resultContains(graphCsvResults, GRAPH_TOKEN), `${graphCsvResults.length} 条结果`);
+
+    // 新映射断言：行业类别列节点化（客户名称为主体实体，行业成为独立节点）。
+    const industryHits = await requestJson('/graph/search', {
+      method: 'POST',
+      token: zhang.token,
+      body: { query: '卫星通信 行业' },
+    });
+    const industryResults = industryHits?.results ?? [];
+    check('图谱链路：行业节点化可检索', resultContains(industryResults, '卫星通信'), `${industryResults.length} 条结果`);
+
+    // 全局接入链路（active_module=global）：管线页入库文件须已登记 module reference，
+    // 否则全域问答检索不到（回归断言：module_references 登记）。
+    const globalQaCreated = await requestJson('/chat-sessions', {
+      method: 'POST',
+      token: zhang.token,
+      body: { query: `${GRAPH_TOKEN} 星云网络的签约情况`, scope: 'private', active_module: 'global' },
+    });
+    if (!globalQaCreated?.session?.id) fail('创建全局接入会话失败');
+    const globalQaMessages = await streamCompletedMessages(`/chat-sessions/${globalQaCreated.session.id}/messages`, {
+      token: zhang.token,
+      body: { query: `${GRAPH_TOKEN} 星云网络的签约情况` },
+    });
+    const globalQaLast = globalQaMessages[globalQaMessages.length - 1];
+    check(
+      '全局接入：管线页入库文件可检索（关系图谱引用）',
+      (globalQaLast?.citations ?? []).some((citation: any) => citation.knowledgeType === '关系图谱'),
+      `citations=${(globalQaLast?.citations ?? []).length} answer=${String(globalQaLast?.message?.content ?? '').slice(0, 80)}`,
+    );
+
+    // 管理员删除按钮链路：purge 图谱数据 → 删除平台行 → 重新上传重灌 → 可检索。
+    const deleteRes = await request(`/files/${graphCsvCreated.file.id}`, { method: 'DELETE', token: admin.token });
+    check('管理员删除图谱文件（purge）', deleteRes.status < 300 && deleteRes.body?.deleted === true, `HTTP ${deleteRes.status}`);
+    const afterDeleteFiles = (await requestJson('/files', { token: admin.token })).files;
+    check('删除后文件列表无该文件', !fileOf(afterDeleteFiles, graphCsvName));
+
+    const reUploadForm = new FormData();
+    reUploadForm.set('visibility', 'private');
+    reUploadForm.set(
+      'file',
+      toUploadFile(
+        graphCsvName,
+        'text/csv',
+        new TextEncoder().encode(`客户名称,对接人,行业\n${GRAPH_TOKEN} 星云网络,张明,卫星通信\n`),
+      ),
+    );
+    const reCreated = await requestJson('/files', { method: 'POST', token: zhang.token, form: reUploadForm });
+    check('重新上传 CSV（删除后重灌）', reCreated?.file?.review_status === 'awaiting_review');
+    const reIngested = await ingestWhenReady(admin.token, reCreated.file.id, graphCsvName, 'graph');
+    check(
+      '重灌入库完成',
+      reIngested?.file?.review_status === 'ready' && reIngested?.file?.pipeline_engine === 'graph',
+      `review_status=${reIngested?.file?.review_status}`,
+    );
+    const reHits = await requestJson('/graph/search', {
+      method: 'POST',
+      token: zhang.token,
+      body: { query: `${GRAPH_TOKEN} 星云网络` },
+    });
+    check('重灌后图谱可检索', resultContains(reHits?.results ?? [], GRAPH_TOKEN), `${reHits?.results?.length ?? 0} 条结果`);
+  }
+
   // ---- P2 三档权限 + 换团队 ----
   phase('P2 三档权限 + 换团队');
   {

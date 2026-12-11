@@ -1392,6 +1392,19 @@ export function LibraryPage() {
     }
   }
 
+  async function handleDeleteFile(file: FileRecord) {
+    if (!auth.token) return;
+    if (!window.confirm(`确认删除文件「${file.name}」？将同时清理其图谱/检索数据（重新上传可再次入库）。`)) return;
+    setMessage("");
+    try {
+      await filesApi.remove(auth.token, file.id);
+      await loadFiles();
+      setMessage(`已删除文件「${file.name}」。`);
+    } catch (error) {
+      setMessage(describeApiError(error));
+    }
+  }
+
   const reviewLabel: Record<FileRecord["review_status"], string> = {
     awaiting_review: "待审核",
     ready: "已通过",
@@ -1455,6 +1468,9 @@ export function LibraryPage() {
                 </div>
                 <span className={`library-status-badge ${file.review_status}`}>{reviewLabel[file.review_status]}</span>
                 <button type="button" className="library-preview-button" onClick={() => setPreviewFile(file)}>预览</button>
+                {auth.user?.is_admin ? (
+                  <button type="button" className="library-preview-button" onClick={() => void handleDeleteFile(file)}>删除</button>
+                ) : null}
                 {file.reject_reason ? <p className="library-reject-reason">驳回原因：{file.reject_reason}</p> : null}
                 {file.review_status === "ready" ? (
                   <Link href={`/app/ask?q=${encodeURIComponent(`关于《${file.name}》的核心内容是什么？`)}`}>就文件提问</Link>

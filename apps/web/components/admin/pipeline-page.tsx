@@ -8,6 +8,7 @@ import {
   graphApi,
   traditionalApi,
   type FileRecord,
+  type GraphStats,
   type TraditionalJob,
 } from "../../lib/api";
 import { useAuth } from "../../lib/auth-context";
@@ -60,8 +61,9 @@ function graphAvailability(file: FileRecord): { available: boolean; reason: stri
     return { available: false, reason: "GraphRAG 暂不支持团队空间文件" };
   }
   const lower = file.name.toLowerCase();
-  if (!(lower.endsWith(".md") || lower.endsWith(".markdown") || lower.endsWith(".txt"))) {
-    return { available: false, reason: "GraphRAG 仅支持 Markdown/TXT 文件" };
+  if (!(lower.endsWith(".md") || lower.endsWith(".markdown") || lower.endsWith(".txt")
+    || lower.endsWith(".csv") || lower.endsWith(".xlsx"))) {
+    return { available: false, reason: "GraphRAG 仅支持 Markdown/TXT/CSV/XLSX 文件" };
   }
   return { available: true, reason: "" };
 }
@@ -102,9 +104,14 @@ export function AdminPipelinePage() {
   const [chunkOverlap, setChunkOverlap] = useState("160");
   const [run, setRun] = useState<IngestRun>({ status: "idle" });
   const [previewFile, setPreviewFile] = useState<FileRecord | null>(null);
+  const [graphStats, setGraphStats] = useState<{ status: "loading" | "ready" | "error"; data?: GraphStats }>({
+    status: "loading",
+  });
 
   const pending = files.filter((file) => file.review_status === "awaiting_review");
-  const activeFile = pending.find((file) => file.id === selectedId) ?? pending[0] ?? null;
+  // 入库完成后文件会离开待处理列表：工作台仍停留该文件展示入库结果，
+  // 不回跳到下一个待处理文件、也不重置引擎选择（用户报障修复）。
+  const activeFile = files.find((file) => file.id === selectedId) ?? pending[0] ?? null;
 
   const loadFiles = useCallback(async () => {
     if (!auth.token) return;
@@ -160,10 +167,29 @@ export function AdminPipelinePage() {
     if (!auth.token) return;
     try {
       await filesApi.complete(auth.token, fileId);
+      // 固定选中刚入库的文件：防止 loadFiles 后待处理列表变化导致工作台
+      // 自动跳到下一个文件并重置引擎选择。
+      setSelectedId(fileId);
       setRun({ status: "completed", engine: ingestEngine });
       await loadFiles();
     } catch (error) {
       setRun({ status: "failed", engine: ingestEngine, message: describeApiError(error) });
+    }
+  }
+
+  async function handleDeleteFile() {
+    if (!auth.token || !activeFile || busy) return;
+    const name = activeFile.name;
+    if (!window.confirm(`确认删除文件「${name}」？将同时清理其图谱/检索数据（重新上传可再次入库）。`)) return;
+    setMessage("");
+    try {
+      await filesApi.remove(auth.token, activeFile.id);
+      setSelectedId(null);
+      setRun({ status: "idle" });
+      await loadFiles();
+      setMessage(`已删除文件「${name}」，可重新上传入库。`);
+    } catch (error) {
+      setMessage(describeApiError(error));
     }
   }
 
@@ -226,14 +252,45 @@ export function AdminPipelinePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run.status === "running" ? (run as Extract<IngestRun, { status: "running" }>).refId : null, auth.token]);
 
-  const steps = engine === "graph" ? GRAPH_STEPS : TRADITIONAL_STEPS;
-  const trackStepIndex = run.status === "running"
-    ? run.stepIndex
-    : run.status === "completing"
+  // 文件已入库（不在待处理列表）：工作台展示入库结果而非入库表单。
+  const fileDone = activeFile ? activeFile.review_status !== "awaiting_review" : false;
+  // 入库结果展示所用的引擎：run 记录本次入库引擎；页面刷新后 run 丢失，回落文件记录的 pipeline_engine。
+  const resultEngine: EngineChoice =
+    run.status === "completed" || run.status === "failed"
+      ? run.engine
+      : activeFile?.pipeline_engine === "graph"
+        ? "graph"
+        : "traditional";
+  const displayEngine: EngineChoice = fileDone ? resultEngine : engine;
+  const displayRun: IngestRun = fileDone && run.status === "idle" ? { status: "completed", engine: resultEngine } : run;
+
+  const steps = displayEngine === "graph" ? GRAPH_STEPS : TRADITIONAL_STEPS;
+  const trackStepIndex = displayRun.status === "running"
+    ? displayRun.stepIndex
+    : displayRun.status === "completing"
       ? steps.length - 2
-      : run.status === "idle"
+      : displayRun.status === "idle"
         ? -1
         : steps.length - 1;
+
+  // GraphRAG 入库完成面板：拉取图谱资产统计（当前为可读范围全站聚合，per-source 增量下个版本）。
+  useEffect(() => {
+    if (!fileDone || displayEngine !== "graph" || !auth.token) return;
+    let cancelled = false;
+    setGraphStats({ status: "loading" });
+    graphApi
+      .getStats(auth.token)
+      .then((body) => {
+        if (!cancelled) setGraphStats({ status: "ready", data: body });
+      })
+      .catch(() => {
+        if (!cancelled) setGraphStats({ status: "error" });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fileDone, displayEngine, auth.token]);
 
   return (
     <AdminShell active="/admin/pipelines" title="处理管线">
@@ -290,7 +347,7 @@ export function AdminPipelinePage() {
                 <div className="admin-scenario-main">
                   <span>文件信息</span>
                   <h3>{activeFile.name}</h3>
-                  <p>上传后已落盘登记（延迟处理），在此选择引擎并配置参数后开始入库。</p>
+                  <p>{fileDone ? "文件已入库完成，可在对应知识空间被检索。" : "上传后已落盘登记（延迟处理），在此选择引擎并配置参数后开始入库。"}</p>
                 </div>
                 <dl>
                   <div><dt>上传者</dt><dd>{activeFile.uploaded_by_username}</dd></div>
@@ -308,6 +365,33 @@ export function AdminPipelinePage() {
                 </button>
               </div>
 
+              {fileDone ? (
+                <div className="admin-engine-workbench">
+                  <header className="admin-engine-workbench-head">
+                    <div>
+                      <span>入库结果</span>
+                      <h3>{displayEngine === "graph" ? "GraphRAG" : "Traditional RAG"} 入库完成</h3>
+                    </div>
+                  </header>
+                  <p>
+                    文件已归位到目标知识空间，可被{displayEngine === "graph" ? "图谱链路" : "传统 RAG 链路"}检索。
+                    可继续处理其他待入库文件。
+                  </p>
+                  <div className="admin-ingest-actions">
+                    <button
+                      type="button"
+                      className="admin-primary-action"
+                      onClick={() => setSelectedId(pending[0]?.id ?? null)}
+                      disabled={pending.length === 0}
+                    >
+                      {pending.length > 0 ? "处理下一个待入库文件" : "暂无待入库文件"}
+                    </button>
+                    <button type="button" className="admin-secondary-action" onClick={() => void handleDeleteFile()}>
+                      删除该文件
+                    </button>
+                  </div>
+                </div>
+              ) : (
               <div className="admin-engine-workbench">
                 <header className="admin-engine-workbench-head">
                   <div>
@@ -336,7 +420,7 @@ export function AdminPipelinePage() {
                   >
                     <b>GraphRAG</b>
                     <span>实体关系抽取 / 图谱多跳检索</span>
-                    <small>{graphOk.available ? "Markdown/TXT 文本知识" : graphOk.reason}</small>
+                    <small>{graphOk.available ? "Markdown/TXT/CSV/XLSX 知识" : graphOk.reason}</small>
                   </button>
                 </div>
 
@@ -406,35 +490,80 @@ export function AdminPipelinePage() {
                     </button>
                   ) : null}
                 </div>
-              </div>
+                </div>
+                )}
 
-              <section className={`admin-ingestion-progress ${run.status === "idle" ? "" : run.status}`}>
+              {fileDone && displayEngine === "graph" ? (
+                <section className="admin-ingested-assets">
+                  <PanelHead eyebrow="知识库资产" title="GraphRAG 已生成的可查看资产" />
+                  <div className="admin-asset-view-grid">
+                    <article className="admin-asset-view-card">
+                      <small>
+                        {graphStats.status === "ready" && graphStats.data
+                          ? `${graphStats.data.entities} 个对象`
+                          : graphStats.status === "loading" ? "…" : "—"}
+                      </small>
+                      <b>实体对象</b>
+                      <p>GraphRAG 抽取并写入图谱的实体（组织、人员等）。</p>
+                    </article>
+                    <article className="admin-asset-view-card">
+                      <small>
+                        {graphStats.status === "ready" && graphStats.data
+                          ? `${graphStats.data.relations} 条`
+                          : graphStats.status === "loading" ? "…" : "—"}
+                      </small>
+                      <b>关系</b>
+                      <p>实体之间的关联边（对接、所属等）。</p>
+                    </article>
+                    <article className="admin-asset-view-card">
+                      <small>
+                        {graphStats.status === "ready" && graphStats.data
+                          ? `${graphStats.data.duplicate_candidates.length} 项`
+                          : graphStats.status === "loading" ? "…" : "—"}
+                      </small>
+                      <b>疑似重复</b>
+                      <p>同名或名字互相包含的实体候选，图谱治理信号。</p>
+                    </article>
+                    <article className="admin-asset-view-card">
+                      <small>
+                        {graphStats.status === "ready" && graphStats.data
+                          ? `${graphStats.data.sources} 个`
+                          : graphStats.status === "loading" ? "…" : "—"}
+                      </small>
+                      <b>图谱源</b>
+                      <p>已建图的 GraphRAG 知识空间来源。</p>
+                    </article>
+                  </div>
+                </section>
+              ) : null}
+
+              <section className={`admin-ingestion-progress ${displayRun.status === "idle" ? "" : displayRun.status}`}>
                 <header>
                   <div>
                     <span>入库进度</span>
                     <h3>
-                      {engine === "graph" ? "GraphRAG" : "Traditional RAG"}{" "}
-                      {run.status === "completed"
+                      {displayEngine === "graph" ? "GraphRAG" : "Traditional RAG"}{" "}
+                      {displayRun.status === "completed"
                         ? "入库完成"
-                        : run.status === "failed"
+                        : displayRun.status === "failed"
                           ? "入库未成功"
-                          : run.status === "completing"
+                          : displayRun.status === "completing"
                             ? "处理完成，正在归位"
-                            : run.status === "idle"
+                            : displayRun.status === "idle"
                               ? "等待入库"
                               : "正在处理资料"}
                     </h3>
                     <p>
-                      {run.status === "running"
-                        ? (run as Extract<IngestRun, { status: "running" }>).message
-                        : run.status === "submitting"
+                      {displayRun.status === "running"
+                        ? (displayRun as Extract<IngestRun, { status: "running" }>).message
+                        : displayRun.status === "submitting"
                           ? "正在提交处理请求。"
-                          : run.status === "completing"
+                          : displayRun.status === "completing"
                             ? "模块处理完成，平台正在归位入库。"
-                            : run.status === "completed"
+                            : displayRun.status === "completed"
                               ? "文件已归位，可被检索。"
-                              : run.status === "failed"
-                                ? (run as Extract<IngestRun, { status: "failed" }>).message
+                              : displayRun.status === "failed"
+                                ? (displayRun as Extract<IngestRun, { status: "failed" }>).message
                                 : "选择引擎并配置参数后点击「确认入库」开始处理。"}
                     </p>
                   </div>
@@ -442,11 +571,11 @@ export function AdminPipelinePage() {
                 <div className="admin-process-track">
                   {steps.map((step, index) => {
                     const stepState =
-                      run.status === "failed"
+                      displayRun.status === "failed"
                         ? index <= trackStepIndex
                           ? "done"
                           : "pending"
-                        : run.status === "completed"
+                        : displayRun.status === "completed"
                           ? "done"
                           : index < trackStepIndex
                             ? "done"

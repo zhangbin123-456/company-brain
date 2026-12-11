@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { ModuleId, UserContext } from '@ff/contracts';
 import { callModuleJson, callModuleRaw } from '@ff/gateway';
 import { getPlatformPool } from './db';
+import { registerFileModuleReference, type StoredAccessControl } from './platform-store';
 import type { Visibility } from './types';
 
 // 文件库领域：三档权限上传 + 审核转发。
@@ -351,16 +352,38 @@ async function resolveTargetSourceId(admin: UserContext, file: FileRecord): Prom
   return resolvePublicSource(admin);
 }
 
-/** 模块侧归位：traditional review approve（target source 由文件 visibility 定格计算）。 */
-async function approveTraditionalDocument(admin: UserContext, file: FileRecord): Promise<void> {
-  const targetSourceId = await resolveTargetSourceId(admin, file);
+/** 模块侧归位：traditional review approve（target source 由文件 visibility 定格计算）。返回归位后的 target source id。 */
+async function approveTraditionalDocument(admin: UserContext, file: FileRecord, targetSourceId?: string): Promise<string> {
+  const target = targetSourceId ?? await resolveTargetSourceId(admin, file);
   const reviewResponse = await moduleCaller('traditional-rag', {
     method: 'POST',
     path: `/traditional/review/documents/${file.moduleDocumentId}`,
     user: admin,
-    body: { action: 'approve', note: null, target_source_id: targetSourceId },
+    body: { action: 'approve', note: null, target_source_id: target },
   });
   assertModuleOk(reviewResponse);
+  return target;
+}
+
+/**
+ * 管线页入库文件的权限控制：scope 与文件 visibility 一致，
+ * owner = 上传者（private 仅本人可检索；company 全司；team 限团队）。
+ */
+function fileAccessControl(admin: UserContext, file: FileRecord): StoredAccessControl {
+  return {
+    scope: file.visibility,
+    ownerUserId: file.uploadedByUserId,
+    ownerName: file.uploadedByUsername,
+    organizationId: admin.organizationId?.trim() || 'org_companybrain',
+    teamIds: file.teamId ? [file.teamId] : [],
+  };
+}
+
+/** 管线文件所属模块 source 的展示名（引用展示实际用 metadata.originalFileName，这里只做兜底）。 */
+function pipelineSourceName(file: FileRecord): string {
+  if (file.visibility === 'company') return 'company';
+  if (file.visibility === 'team' && file.teamId) return `team-${file.teamId}`;
+  return `user/${file.uploadedByUsername}`;
 }
 
 function graphOwnerContext(file: FileRecord): UserContext {
@@ -441,7 +464,7 @@ export type FileProcessResult = {
  * 处理完成后由 completeFileIngestion 归位。
  * graph：从 traditional 模块取原始字节转送 graph 上传（自动调度 LightRAG ingest）；
  * private → 上传者默认私有图谱空间，company → 公共图谱空间，team 档与
- * md/txt 之外的文件类型被拒绝（GraphRAG v1 能力边界）。
+ * md/txt/csv/xlsx 之外的文件类型被拒绝（GraphRAG v1 能力边界；csv/xlsx 走结构化直灌）。
  */
 export async function processFile(
   admin: UserContext,
@@ -486,8 +509,9 @@ export async function processFile(
     throw new PlatformError('GraphRAG 暂不支持团队空间文件', 'invalid_input');
   }
   const lowerName = file.name.toLowerCase();
-  if (!(lowerName.endsWith('.md') || lowerName.endsWith('.markdown') || lowerName.endsWith('.txt'))) {
-    throw new PlatformError('GraphRAG 仅支持 Markdown/TXT 文件', 'invalid_input');
+  if (!(lowerName.endsWith('.md') || lowerName.endsWith('.markdown') || lowerName.endsWith('.txt')
+    || lowerName.endsWith('.csv') || lowerName.endsWith('.xlsx'))) {
+    throw new PlatformError('GraphRAG 仅支持 Markdown/TXT/CSV/XLSX 文件', 'invalid_input');
   }
   const sourceId = file.visibility === 'company'
     ? await resolveGraphPublicSource(admin)
@@ -559,7 +583,21 @@ export async function completeFileIngestion(admin: UserContext, fileId: string):
     if (documentResponse.status >= 400 || (documentResponse.body as any)?.document?.status !== 'awaiting_review') {
       throw new PlatformError('文件处理尚未完成，请等待处理结束后再入库', 'invalid_state');
     }
-    await approveTraditionalDocument(admin, file);
+    const targetSourceId = await resolveTargetSourceId(admin, file);
+    // 先登记 module reference 再 approve：登记失败时文件仍处待入库，可安全重试（登记幂等）；
+    // 若 approve 后再登记失败，模块文档已归位会造成重试审核接口冲突。
+    await registerFileModuleReference({
+      fileId: file.id,
+      engine: 'Naive RAG',
+      moduleId: 'traditional-rag',
+      sourceId: targetSourceId,
+      sourceName: pipelineSourceName(file),
+      sourceKind: file.visibility === 'company' ? 'public' : 'private',
+      objectId: file.moduleDocumentId as string,
+      accessControl: fileAccessControl(admin, file),
+      metadata: { originalFileName: file.name, sizeBytes: file.sizeBytes, visibility: file.visibility },
+    });
+    await approveTraditionalDocument(admin, file, targetSourceId);
   } else if (file.pipelineEngine === 'graph') {
     if (!file.graphDocumentId) {
       throw new PlatformError('缺少 GraphRAG document 记录', 'invalid_state');
@@ -572,6 +610,18 @@ export async function completeFileIngestion(admin: UserContext, fileId: string):
     if (documentResponse.status >= 400 || (documentResponse.body as any)?.document?.status !== 'ready') {
       throw new PlatformError('图谱抽取尚未完成，请等待处理结束后再入库', 'invalid_state');
     }
+    const graphDocument = (documentResponse.body as any)?.document;
+    await registerFileModuleReference({
+      fileId: file.id,
+      engine: 'GraphRAG',
+      moduleId: 'graph-rag',
+      sourceId: String(graphDocument.source_id),
+      sourceName: pipelineSourceName(file),
+      sourceKind: file.visibility === 'company' ? 'public' : 'private',
+      objectId: file.graphDocumentId,
+      accessControl: fileAccessControl(admin, file),
+      metadata: { originalFileName: file.name, sizeBytes: file.sizeBytes, visibility: file.visibility },
+    });
   } else {
     throw new PlatformError('文件尚未提交入库处理', 'invalid_state');
   }
@@ -587,6 +637,45 @@ export async function completeFileIngestion(admin: UserContext, fileId: string):
     [fileId],
   );
   return mapFileRow(result.rows[0]);
+}
+
+/**
+ * 管理员删除文件（含模块侧数据清理）：
+ * graph：purge 图谱文档（adelete_by_doc_id 清实体/关系 + 归档），再删平台行；
+ * traditional：purge 模块文档（硬删文档 + cascade 清 chunks/表格），再删平台行。
+ * 模块文档已不存在（404）视为已清理，不阻断。删除后可重新上传入库（重灌）。
+ * 注意：moduleReferences 登记按 source 幂等复用，删除后保留（重新入库时刷新），
+ * 空 source 对全局问答检索零命中、无副作用。
+ */
+export async function deleteFile(admin: UserContext, fileId: string): Promise<{ deleted: true }> {
+  if (!admin.isAdmin) {
+    throw new PlatformError('仅管理员可删除文件', 'forbidden');
+  }
+  const file = await readFileRow(fileId);
+
+  if (file.pipelineEngine === 'graph' && file.graphDocumentId) {
+    const response = await moduleCaller('graph-rag', {
+      method: 'DELETE',
+      path: `/graph/documents/${file.graphDocumentId}?purge=true`,
+      user: admin,
+    });
+    if (response.status >= 400 && response.status !== 404) {
+      assertModuleOk(response);
+    }
+  } else if (file.moduleDocumentId) {
+    const response = await moduleCaller('traditional-rag', {
+      method: 'DELETE',
+      path: `/traditional/documents/${file.moduleDocumentId}?purge=true`,
+      user: admin,
+    });
+    if (response.status >= 400 && response.status !== 404) {
+      assertModuleOk(response);
+    }
+  }
+
+  const pool = getPlatformPool();
+  await pool.query(`DELETE FROM portfolio_files WHERE id = $1`, [fileId]);
+  return { deleted: true };
 }
 
 /**

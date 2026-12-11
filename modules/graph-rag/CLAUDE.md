@@ -90,7 +90,19 @@ Agent Gateway 只能通过 GraphRAG MCP tools 调用模块能力，不允许直�
 
 - `markdown`
 - `txt`
-- `text`
+- `text`（raw-text API，无扩展名）
+
+结构化直灌类型（`ainsert_custom_kg`，不过 LLM，行→实体/关系）：
+
+- `csv`
+- `xlsx`（上传时以 latin-1 无损暂存字节入 TEXT 列，ingest 时按 metadata.content_encoding 还原解析）
+
+结构化映射契约（`core/csv_kg.py`）：
+
+- 主体实体优先取名称类实体列（客户名称）；编号类列（客户编号）归属性，不成为节点名。
+- 类别列（行业/签约模块）跨行去重成独立节点（行业/产品），挂 (主体)-[属于/签约]->(类别) 关系；多值单元格按逗号拆分。
+- 人员列挂 [对接/负责] 关系（经理/负责人语义为「负责」）。
+- 主体实体描述只保留编号/状态精简短字段；完整行文本保留在 chunk 供检索兜底。
 
 处理规则：
 
@@ -99,7 +111,7 @@ Agent Gateway 只能通过 GraphRAG MCP tools 调用模块能力，不允许直�
 - 写入失败时，document 状态应标记为 `failed`，并在 `metadata.error` 中记录结构化错误。
 - 成功后状态应为 `ready`。
 
-GraphRAG 适合图谱式证据检索和关系问答，不应承担 Traditional RAG 的表格查询、PDF MinerU 解析或通用 chunk 检索职责。
+GraphRAG 适合图谱式证据检索和关系问答，不应承担 Traditional RAG 的表格明细查询、PDF MinerU 解析或通用 chunk 检索职责；csv/xlsx 以结构化直灌入图（行→实体/关系，不过 LLM）。
 
 ## HTTP 与 MCP
 

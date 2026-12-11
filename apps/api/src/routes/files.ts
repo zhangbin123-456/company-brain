@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import {
   PlatformError,
   completeFileIngestion,
+  deleteFile,
   listFiles,
   previewFile,
   previewFileParsed,
@@ -135,5 +136,21 @@ filesRouter.post(
     }
     const record = await completeFileIngestion(ctx, fileId);
     return c.json({ file: toPublicFile(record) });
+  }),
+);
+
+// DELETE /files/:id — 管理员删除文件（purge 模块数据；删除后可重新上传入库）。
+filesRouter.delete(
+  '/files/:id',
+  protectedRoute('删除文件失败', async (c, ctx) => {
+    if (!ctx.isAdmin) {
+      return c.json({ error: 'forbidden', message: '仅管理员可删除文件' }, 403);
+    }
+    const fileId = c.req.param('id');
+    if (!fileId) {
+      throw new PlatformError('文件 id 路径参数缺失', 'invalid_input');
+    }
+    const result = await deleteFile(ctx, fileId);
+    return c.json(result);
   }),
 );
