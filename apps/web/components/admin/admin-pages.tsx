@@ -151,7 +151,7 @@ export function ReviewQueuePage() {
                     placeholder="驳回原因（必填）"
                     aria-label="驳回原因"
                   />
-                  <button type="button" onClick={() => void review(file.id, "reject", rejectNote)} disabled={!rejectNote.trim() || pendingAction}>
+                  <button type="button" className="admin-review-reject-confirm" onClick={() => void review(file.id, "reject", rejectNote)} disabled={!rejectNote.trim() || pendingAction}>
                     确认驳回
                   </button>
                   <button type="button" onClick={() => { setRejectingId(null); setRejectNote(""); }}>取消</button>

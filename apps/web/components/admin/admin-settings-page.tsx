@@ -394,7 +394,7 @@ export function AdminSettingsPage({ initialSettings }: { initialSettings?: Admin
       <section className="admin-head admin-settings-head">
         <span>系统接入</span>
         <h1>接入总控台</h1>
-        <p>后台管理员在这里确认模型、解析、数据库和三类 RAG 引擎服务是否已经接入，前台场景只消费映射后的业务能力。</p>
+        <p>后台管理员在这里确认模型、解析、数据库和两类 RAG 引擎服务是否已经接入，前台场景只消费映射后的业务能力。</p>
         <div className="admin-settings-toolbar">
           <strong className={`settings-status ${settings.overall_status}`}>{statusLabel}</strong>
           <small>{state === "ready" ? `最近检查：${checkedAt}` : state === "loading" ? "正在读取统一 API..." : "统一 API 未连接，当前显示本地兜底配置"}</small>

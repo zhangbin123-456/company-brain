@@ -3378,7 +3378,6 @@ img, svg, canvas {
 
 .admin-vector-batches article,
 .admin-citation-audit article,
-.admin-review-queue article,
 .admin-fact-governance article,
 .admin-source-map article {
   display: grid;
@@ -3391,7 +3390,6 @@ img, svg, canvas {
 
 .admin-vector-batches b,
 .admin-citation-audit b,
-.admin-review-queue b,
 .admin-fact-governance b,
 .admin-source-map b {
   color: var(--text);
@@ -3402,7 +3400,6 @@ img, svg, canvas {
 .admin-vector-batches span,
 .admin-vector-batches small,
 .admin-citation-audit p,
-.admin-review-queue p,
 .admin-fact-governance small,
 .admin-source-map p,
 .admin-source-map small {
@@ -3414,7 +3411,6 @@ img, svg, canvas {
 
 .admin-citation-audit,
 .admin-vector-batches,
-.admin-review-queue,
 .admin-path-query,
 .admin-link-map,
 .admin-source-map {
@@ -6403,3 +6399,381 @@ a.monitoring-trace-row.is-down:hover { background: #fbe9e6; }
 .curation-pagination button { padding: 5px 14px; border: 1px solid #e3ddd0; border-radius: 8px; background: #fff; cursor: pointer; font-size: 12.5px; }
 .curation-pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
 .curation-edit-slug { margin: 0; font-size: 11px; color: #a59c89; word-break: break-all; }
+
+/* 后台：审核队列 / 用户管理（从 /app 段 app.css 移入，保证直接刷新 /admin 路由时样式也在） */
+.admin-error {
+  font-size: 13px;
+  color: var(--danger);
+}
+.admin-panel-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+  padding: 8px 2px;
+}
+.admin-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.admin-review-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  flex-wrap: wrap;
+}
+.admin-review-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 220px;
+}
+.admin-review-item-main b {
+  font-size: 14px;
+  color: var(--text);
+  word-break: break-all;
+}
+.admin-review-item-main small {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.admin-review-actions {
+  display: flex;
+  gap: 8px;
+}
+.admin-review-actions button {
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 7px 16px;
+  cursor: pointer;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
+}
+.admin-review-actions button:first-child {
+  color: var(--accent-contrast);
+  background: var(--ok);
+  border-color: var(--ok);
+}
+.admin-review-actions button:last-child {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.admin-review-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+/* 已处理列表的预览按钮（无 actions 包装，直接挂在 item 下） */
+.admin-review-item > button {
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 7px 16px;
+  cursor: pointer;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
+}
+.admin-review-item > button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.admin-review-item > button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.admin-review-reject-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.admin-review-reject-form input {
+  min-width: 240px;
+  padding: 7px 12px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+}
+.admin-review-reject-form button {
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 7px 14px;
+  cursor: pointer;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
+}
+.admin-review-reject-form .admin-review-reject-confirm {
+  color: var(--accent-contrast);
+  background: var(--danger);
+  border-color: var(--danger);
+}
+.admin-review-reject-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.admin-user-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.admin-user-table .admin-table-head,
+.admin-user-row {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr 1.2fr 1.2fr 0.8fr;
+  gap: 12px;
+  align-items: center;
+}
+.admin-table-head span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.admin-user-row {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.admin-user-row b,
+.admin-user-row span {
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-user-row select {
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+}
+.admin-user-row button {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-contrast);
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.admin-user-row button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+@media (max-width: 720px) {
+  .admin-user-table .admin-table-head,
+  .admin-user-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* 文件预览弹层（文件库 + 审核页共用） */
+.file-preview-text {
+  margin: 0;
+  padding: 16px;
+  min-height: 100%;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.file-preview-parsed {
+  padding: 16px;
+}
+
+.file-preview-parsed-note {
+  margin: 0 0 12px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.file-preview-parsed article {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  background: var(--bg-2);
+}
+
+.file-preview-parsed article span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--accent-strong);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.file-preview-parsed article p {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* 处理管线页表格 */
+.admin-pipeline-table .admin-table-head,
+.admin-pipeline-row {
+  grid-template-columns: 1.6fr 0.7fr 0.8fr 1.1fr 0.7fr auto;
+}
+
+.admin-pipeline-file {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.admin-pipeline-file b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-pipeline-file small {
+  font-size: 11px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-pipeline-file .admin-pipeline-error {
+  color: var(--danger);
+}
+
+.admin-pipeline-row button {
+  min-height: 32px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.admin-pipeline-review-awaiting_review {
+  color: var(--warning, #b7791f);
+}
+
+.admin-pipeline-review-ready {
+  color: var(--success, #2f855a);
+}
+
+.admin-pipeline-review-rejected {
+  color: var(--danger);
+}
+
+/* 审核页去处理链接（与操作按钮同视觉） */
+.admin-review-process-link {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 7px 16px;
+  cursor: pointer;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.admin-review-process-link:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 管线页入库操作区 */
+.admin-ingest-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.admin-ingest-actions p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admin-secondary-action {
+  min-height: 36px;
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 系统接入页：Traditional RAG 全局检索默认参数行 */
+.settings-search-defaults {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+}
+
+.settings-search-defaults input {
+  width: 180px;
+}
+
+.settings-search-defaults button {
+  min-height: 34px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.settings-search-defaults-saved {
+  color: var(--success, #2f855a);
+  font-size: 12px;
+  font-weight: 700;
+  font-style: normal;
+}
+
+.settings-search-defaults-error {
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 700;
+  font-style: normal;
+}

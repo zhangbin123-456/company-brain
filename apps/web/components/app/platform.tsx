@@ -1469,7 +1469,7 @@ export function LibraryPage() {
                 <span className={`library-status-badge ${file.review_status}`}>{reviewLabel[file.review_status]}</span>
                 <button type="button" className="library-preview-button" onClick={() => setPreviewFile(file)}>预览</button>
                 {auth.user?.is_admin ? (
-                  <button type="button" className="library-preview-button" onClick={() => void handleDeleteFile(file)}>删除</button>
+                  <button type="button" className="library-preview-button library-delete-button" onClick={() => void handleDeleteFile(file)}>删除</button>
                 ) : null}
                 {file.reject_reason ? <p className="library-reject-reason">驳回原因：{file.reject_reason}</p> : null}
                 {file.review_status === "ready" ? (
