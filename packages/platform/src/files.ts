@@ -701,6 +701,15 @@ function assertCanPreviewFile(user: UserContext, file: FileRecord): void {
 export type FilePreviewParsed = {
   filename: string;
   chunks: { index: number; text: string }[];
+  /** csv/xlsx 的结构化表格数据（前端表格样式渲染用）；其他类型为 undefined。 */
+  tables?: {
+    table_id: string;
+    sheet_name: string | null;
+    table_index: number;
+    columns: string[];
+    row_count: number;
+    rows: { row_index: number; values: Record<string, unknown> }[];
+  }[];
 };
 
 /**
@@ -756,11 +765,27 @@ export async function previewFileParsed(user: UserContext, fileId: string): Prom
   if (!Array.isArray(chunks)) {
     throw new PlatformError('模块未返回解析内容', 'module_error');
   }
+  const rawTables = (response.body as any)?.tables;
   return {
     filename: file.name,
     chunks: chunks.map((chunk: any, index: number) => ({
       index: typeof chunk?.chunk_index === 'number' ? chunk.chunk_index : index,
       text: typeof chunk?.chunk_text === 'string' ? chunk.chunk_text : String(chunk?.chunk_text ?? ''),
     })),
+    tables: Array.isArray(rawTables)
+      ? rawTables.map((table: any) => ({
+          table_id: String(table?.table_id ?? ''),
+          sheet_name: table?.sheet_name == null ? null : String(table.sheet_name),
+          table_index: typeof table?.table_index === 'number' ? table.table_index : 0,
+          columns: Array.isArray(table?.columns) ? table.columns.map(String) : [],
+          row_count: typeof table?.row_count === 'number' ? table.row_count : 0,
+          rows: Array.isArray(table?.rows)
+            ? table.rows.map((row: any) => ({
+                row_index: typeof row?.row_index === 'number' ? row.row_index : 0,
+                values: (row?.values && typeof row.values === 'object') ? row.values : {},
+              }))
+            : [],
+        }))
+      : undefined,
   };
 }

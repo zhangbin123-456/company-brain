@@ -20,7 +20,13 @@ from traditional_rag.core.documents import (
     read_document_file,
     trigger_document_processing,
 )
-from traditional_rag.core.tables import build_table_row_chunks, list_document_tables, list_readable_tables, query_tables
+from traditional_rag.core.tables import (
+    build_table_preview,
+    build_table_row_chunks,
+    list_document_tables,
+    list_readable_tables,
+    query_tables,
+)
 from traditional_rag.core.types import UserContext
 from traditional_rag.http.auth import require_internal_user
 from traditional_rag.http.errors import raise_http_error
@@ -170,7 +176,10 @@ async def list_document_chunks_route(document_id: str, user: UserContext = Depen
         # CSV/XLSX 无文本 chunk(行数据在 traditional_tables/_rows)，把表格行渲染为 chunk 式条目预览
         if document.file_type in {"csv", "xlsx"}:
             tables = list_readable_tables(user, document.id)
-            return {"chunks": build_table_row_chunks(tables)}
+            return {
+                "chunks": build_table_row_chunks(tables),
+                "tables": build_table_preview(tables),
+            }
         return {"chunks": []}
     except Exception as error:
         raise_http_error(error)

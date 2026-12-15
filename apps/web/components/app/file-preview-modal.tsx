@@ -4,16 +4,33 @@ import { useEffect, useState } from "react";
 import { describeApiError, filesApi, type FileRecord } from "../../lib/api";
 
 // 文件预览弹层：LibraryPage（前台文件库）与 ReviewQueuePage（后台审核）共用。
-// md/txt/csv/html 等文本类型 → 原始字节渲染；pdf → iframe；docx/xlsx → 解析 chunks。
+// md/txt/html 等文本类型 → 原始字节渲染；pdf → iframe；
+// docx → 解析片段；csv/xlsx → 解析表格样式渲染。
+
+type PreviewTable = {
+  table_id: string;
+  sheet_name: string | null;
+  table_index: number;
+  columns: string[];
+  row_count: number;
+  rows: { row_index: number; values: Record<string, unknown> }[];
+};
 
 type PreviewState =
   | { kind: "loading" }
   | { kind: "text"; text: string }
   | { kind: "pdf"; blobUrl: string }
-  | { kind: "parsed"; chunks: { index: number; text: string }[] }
+  | { kind: "parsed"; chunks: { index: number; text: string }[]; tables?: PreviewTable[] }
   | { kind: "error"; message: string };
 
-const NEEDS_PARSED = /\.(docx|xlsx)$/i;
+// docx 走解析片段；csv/xlsx 走解析表格（模块返回 tables 结构）。
+const NEEDS_PARSED = /\.(docx|xlsx|csv)$/i;
+
+function formatCell(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
 
 export function FilePreviewModal({
   file,
@@ -35,7 +52,7 @@ export function FilePreviewModal({
         if (NEEDS_PARSED.test(file.name)) {
           const body = await filesApi.previewParsed(token, file.id);
           if (cancelled) return;
-          setState({ kind: "parsed", chunks: body.preview.chunks });
+          setState({ kind: "parsed", chunks: body.preview.chunks, tables: body.preview.tables });
           return;
         }
         const result = await filesApi.preview(token, file.id);
@@ -95,7 +112,48 @@ export function FilePreviewModal({
           {state.kind === "pdf" ? (
             <iframe className="admin-pdf-preview" src={state.blobUrl} title={file.name} />
           ) : null}
-          {state.kind === "parsed" ? (
+          {state.kind === "parsed" && state.tables && state.tables.length > 0 ? (
+            <div className="file-preview-parsed">
+              <p className="file-preview-parsed-note">已解析内容（表格预览）</p>
+              {state.tables.map((table) => {
+                const columns = table.columns.length > 0
+                  ? table.columns
+                  : (table.rows[0] ? Object.keys(table.rows[0].values) : []);
+                return (
+                  <section key={table.table_id} className="file-preview-table">
+                    <h3>
+                      表格 {table.table_index + 1}
+                      {table.sheet_name ? ` · ${table.sheet_name}` : ""}
+                      <span className="file-preview-table-count">
+                        {table.rows.length}/{table.row_count} 行
+                      </span>
+                    </h3>
+                    <div className="file-preview-table-scroll">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th className="file-preview-row-num">#</th>
+                            {columns.map((column) => <th key={column}>{column}</th>)}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {table.rows.map((row) => (
+                            <tr key={row.row_index}>
+                              <td className="file-preview-row-num">{row.row_index + 1}</td>
+                              {columns.map((column) => (
+                                <td key={column}>{formatCell(row.values[column])}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          ) : null}
+          {state.kind === "parsed" && (!state.tables || state.tables.length === 0) ? (
             <div className="file-preview-parsed">
               <p className="file-preview-parsed-note">已解析内容（按片段展示）</p>
               {state.chunks.length === 0 ? <p className="admin-preview-state">暂无解析内容</p> : null}

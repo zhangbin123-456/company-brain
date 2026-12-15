@@ -176,7 +176,7 @@ async def get_source_by_id(source_id: str) -> TraditionalSource | None:
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT id, name, description, kind, owner_user_id, created_by, created_at, updated_at, archived_at
+                SELECT id, name, description, kind, owner_user_id, team_id, created_by, created_at, updated_at, archived_at
                 FROM traditional_sources
                 WHERE id = %s AND archived_at IS NULL
                 """,
@@ -199,13 +199,13 @@ async def list_readable_sources(user: UserContext) -> list[TraditionalSource]:
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT id, name, description, kind, owner_user_id, created_by, created_at, updated_at, archived_at
+                SELECT id, name, description, kind, owner_user_id, team_id, created_by, created_at, updated_at, archived_at
                 FROM traditional_sources
                 WHERE archived_at IS NULL
-                  AND (%s = true OR kind = 'public' OR owner_user_id = %s)
+                  AND (%s = true OR kind = 'public' OR owner_user_id = %s OR (kind = 'team' AND team_id = ANY(%s)))
                 ORDER BY kind ASC, name ASC
                 """,
-                (user.is_admin, user.user_id),
+                (user.is_admin, user.user_id, list(user.team_ids)),
             )
             return [map_source(row) for row in cursor.fetchall()]
 

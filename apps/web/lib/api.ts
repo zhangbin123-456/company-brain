@@ -912,7 +912,20 @@ export const filesApi = {
   },
   // 预览 docx/xlsx 解析内容（chunks 文本；csv/xlsx 为表格行渲染条目）。
   previewParsed(token: string, fileId: string, signal?: AbortSignal) {
-    return requestJson<{ preview: { filename: string; chunks: { index: number; text: string }[] } }>(
+    return requestJson<{
+      preview: {
+        filename: string;
+        chunks: { index: number; text: string }[];
+        tables?: {
+          table_id: string;
+          sheet_name: string | null;
+          table_index: number;
+          columns: string[];
+          row_count: number;
+          rows: { row_index: number; values: Record<string, unknown> }[];
+        }[];
+      };
+    }>(
       platformBaseUrl,
       `/files/${encodeURIComponent(fileId)}/preview?parsed=1`,
       { token, signal },

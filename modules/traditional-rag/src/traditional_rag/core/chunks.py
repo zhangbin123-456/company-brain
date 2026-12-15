@@ -441,7 +441,7 @@ def keyword_search_chunks(user: UserContext, query: str, *, limit: int = 10) -> 
                 CROSS JOIN keyword_query
                 WHERE d.archived_at IS NULL
                   AND s.archived_at IS NULL
-                  AND (%s = true OR s.kind = 'public' OR s.owner_user_id = %s)
+                  AND (%s = true OR s.kind = 'public' OR s.owner_user_id = %s OR (s.kind = 'team' AND s.team_id = ANY(%s)))
                   AND (
                     c.text_search @@ keyword_query.tsq
                     OR c.chunk_text ILIKE %s ESCAPE '\\'
@@ -454,6 +454,6 @@ def keyword_search_chunks(user: UserContext, query: str, *, limit: int = 10) -> 
                   c.created_at DESC
                 LIMIT %s
                 """,
-                (normalized, user.is_admin, user.user_id, phrase_pattern, compact_pattern, phrase_pattern, compact_pattern, limit),
+                (normalized, user.is_admin, user.user_id, list(user.team_ids), phrase_pattern, compact_pattern, phrase_pattern, compact_pattern, limit),
             )
             return [map_chunk(row) for row in cursor.fetchall()]

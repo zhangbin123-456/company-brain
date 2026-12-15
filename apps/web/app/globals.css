@@ -6632,6 +6632,82 @@ a.monitoring-trace-row.is-down:hover { background: #fbe9e6; }
   line-height: 1.6;
 }
 
+/* 预览弹层表格样式（csv/xlsx 解析预览） */
+.file-preview-table {
+  margin-bottom: 18px;
+}
+
+.file-preview-table h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 850;
+}
+
+.file-preview-table-count {
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.file-preview-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.file-preview-table table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: max-content;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.file-preview-table th,
+.file-preview-table td {
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border-2);
+  padding: 6px 10px;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.file-preview-table th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-2);
+  color: var(--accent-strong);
+  font-weight: 900;
+}
+
+.file-preview-table tbody tr:nth-child(even) td {
+  background: var(--bg-2);
+}
+
+.file-preview-table .file-preview-row-num {
+  position: sticky;
+  left: 0;
+  background: var(--bg-2);
+  color: var(--text-2);
+  font-weight: 700;
+  text-align: right;
+  min-width: 44px;
+}
+
+.file-preview-table tbody .file-preview-row-num {
+  background: var(--surface);
+}
+
+.file-preview-table tbody tr:nth-child(even) .file-preview-row-num {
+  background: var(--bg-2);
+}
+
 /* 处理管线页表格 */
 .admin-pipeline-table .admin-table-head,
 .admin-pipeline-row {

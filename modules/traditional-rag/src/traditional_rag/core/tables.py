@@ -501,8 +501,8 @@ def numeric_values(rows: list[dict], column: str) -> list[float]:
 
 
 def list_readable_tables(user: UserContext, document_id: str | None = None, source_id: str | None = None) -> list[TraditionalTable]:
-    params: list[object] = [user.is_admin, user.user_id]
-    filters = ["d.archived_at IS NULL", "s.archived_at IS NULL", "(%s = true OR s.kind = 'public' OR s.owner_user_id = %s)"]
+    params: list[object] = [user.is_admin, user.user_id, list(user.team_ids)]
+    filters = ["d.archived_at IS NULL", "s.archived_at IS NULL", "(%s = true OR s.kind = 'public' OR s.owner_user_id = %s OR (s.kind = 'team' AND s.team_id = ANY(%s)))"]
     if document_id:
         filters.append("t.document_id = %s")
         params.append(document_id)
@@ -609,12 +609,42 @@ def build_table_row_chunks(
     return chunks
 
 
+def build_table_preview(
+    tables: list[TraditionalTable], *, max_rows_per_table: int = MAX_RESULT_ROWS
+) -> list[dict]:
+    """把表格结构化数据序列化为预览载荷（列头 + 行数据），供前端以表格样式渲染 CSV/XLSX 预览。
+
+    与 build_table_row_chunks 互补：chunks 保持文本条目形态兼容后台 chunk 浏览器，
+    本函数提供 columns/rows 结构供平台预览弹层画真实表格。
+    """
+    preview: list[dict] = []
+    for table in tables:
+        preview.append(
+            {
+                "table_id": table.id,
+                "sheet_name": table.sheet_name,
+                "table_index": table.table_index,
+                "columns": [
+                    column["name"]
+                    for column in table.columns
+                    if isinstance(column, dict) and isinstance(column.get("name"), str)
+                ],
+                "row_count": table.row_count,
+                "rows": [
+                    {"row_index": row["row_index"], "values": row.get("values") or {}}
+                    for row in fetch_table_rows(table.id)[:max_rows_per_table]
+                ],
+            }
+        )
+    return preview
+
+
 def find_first_readable_table(user: UserContext, input_data: dict) -> TraditionalTable:
     table_id = input_data.get("table_id")
     if isinstance(table_id, str) and table_id:
         raise TraditionalRagError("internal table lookup requires async path", "invalid_input")
-    params: list[object] = [user.is_admin, user.user_id]
-    filters = ["d.archived_at IS NULL", "s.archived_at IS NULL", "(%s = true OR s.kind = 'public' OR s.owner_user_id = %s)"]
+    params: list[object] = [user.is_admin, user.user_id, list(user.team_ids)]
+    filters = ["d.archived_at IS NULL", "s.archived_at IS NULL", "(%s = true OR s.kind = 'public' OR s.owner_user_id = %s OR (s.kind = 'team' AND s.team_id = ANY(%s)))"]
     for key, column in (("document_id", "t.document_id"), ("source_id", "t.source_id"), ("sheet_name", "t.sheet_name")):
         value = input_data.get(key)
         if isinstance(value, str) and value:

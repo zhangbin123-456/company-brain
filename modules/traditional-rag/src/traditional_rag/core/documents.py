@@ -926,7 +926,10 @@ async def read_document_file(user: UserContext, document_id: str) -> tuple[bytes
 
 
 def readable_source_filter(user: UserContext) -> tuple[str, tuple]:
-    return "(%s = true OR s.kind = 'public' OR s.owner_user_id = %s)", (user.is_admin, user.user_id)
+    return (
+        "(%s = true OR s.kind = 'public' OR s.owner_user_id = %s OR (s.kind = 'team' AND s.team_id = ANY(%s)))",
+        (user.is_admin, user.user_id, list(user.team_ids)),
+    )
 
 
 async def list_readable_documents(user: UserContext, source_id: str | None = None) -> list[TraditionalDocument]:
