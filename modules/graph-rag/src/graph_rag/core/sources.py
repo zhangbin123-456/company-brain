@@ -21,6 +21,7 @@ class GraphSource:
     kind: SourceKind
     workspace: str
     owner_user_id: str | None
+    team_id: str | None
     created_by: str
     created_at: object
     updated_at: object
@@ -54,6 +55,7 @@ def map_source(row: dict) -> GraphSource:
         kind=row["kind"],
         workspace=row["workspace"],
         owner_user_id=row["owner_user_id"],
+        team_id=row["team_id"],
         created_by=row["created_by"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],
@@ -68,7 +70,7 @@ def map_source(row: dict) -> GraphSource:
 
 
 _SOURCE_COLUMNS = (
-    "id, name, description, kind, workspace, owner_user_id, created_by, "
+    "id, name, description, kind, workspace, owner_user_id, team_id, created_by, "
     "created_at, updated_at, archived_at, delete_state, delete_step, "
     "delete_attempts, delete_error, delete_started_at, delete_updated_at"
 )
@@ -92,7 +94,11 @@ def default_private_source_name(username: str) -> str:
 
 
 def can_read_source(user: UserContext, source: GraphSource) -> bool:
-    return user.is_admin or source.kind == "public" or source.owner_user_id == user.user_id
+    if user.is_admin or source.kind == "public" or source.owner_user_id == user.user_id:
+        return True
+    if source.kind == "team" and source.team_id in user.team_ids:
+        return True
+    return False
 
 
 def can_manage_source(user: UserContext, source: GraphSource) -> bool:
@@ -115,7 +121,7 @@ async def ensure_default_private_source(user_id: str, username: str, actor_user_
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT id, name, description, kind, workspace, owner_user_id, created_by, created_at, updated_at, archived_at,
+                SELECT id, name, description, kind, workspace, owner_user_id, team_id, created_by, created_at, updated_at, archived_at,
                        delete_state, delete_step, delete_attempts, delete_error, delete_started_at, delete_updated_at
                 FROM public.graph_sources
                 WHERE kind = 'private' AND owner_user_id = %s AND archived_at IS NULL
@@ -134,7 +140,7 @@ async def ensure_default_private_source(user_id: str, username: str, actor_user_
                 """
                 INSERT INTO public.graph_sources (id, name, kind, workspace, owner_user_id, created_by)
                 VALUES (%s, %s, 'private', %s, %s, %s)
-                RETURNING id, name, description, kind, workspace, owner_user_id, created_by, created_at, updated_at, archived_at,
+                RETURNING id, name, description, kind, workspace, owner_user_id, team_id, created_by, created_at, updated_at, archived_at,
                           delete_state, delete_step, delete_attempts, delete_error, delete_started_at, delete_updated_at
                 """,
                 (source_id, name, workspace_for_source(source_id), user_id, actor_user_id or user_id),
@@ -144,30 +150,56 @@ async def ensure_default_private_source(user_id: str, username: str, actor_user_
         return created
 
 
-async def create_source(user: UserContext, name: str, kind: SourceKind = "private", description: str = "") -> GraphSource:
-    if kind not in {"private", "public"}:
-        raise GraphRagError("source kind 必须是 private 或 public")
+async def create_source(user: UserContext, name: str, kind: SourceKind = "private", description: str = "", team_id: str | None = None) -> GraphSource:
+    if kind not in {"private", "public", "team"}:
+        raise GraphRagError("source kind 必须是 private、public 或 team")
     if kind == "public" and not user.is_admin:
         raise GraphRagPermissionError("只有管理员可以创建 public source")
+    if kind == "team":
+        if not user.is_admin:
+            raise GraphRagPermissionError("只有管理员可以创建 team source")
+        normalized_team_id = (team_id or "").strip()
+        if not normalized_team_id:
+            raise GraphRagError("team source 必须提供 team_id", "invalid_input")
     source_id = str(uuid4())
     source_name = assert_valid_source_name(name)
     owner_user_id = user.user_id if kind == "private" else None
+    team_id_value = normalized_team_id if kind == "team" else None
     try:
         with get_connection() as connection:
             with connection.cursor() as cursor:
+                if kind == "team":
+                    cursor.execute(
+                        """
+                        SELECT id FROM public.graph_sources
+                        WHERE kind = 'team' AND team_id = %s AND archived_at IS NULL
+                        LIMIT 1
+                        """,
+                        (team_id_value,),
+                    )
+                    existing_row = cursor.fetchone()
+                    if existing_row is not None:
+                        connection.commit()
+                        existing = _get_source_by_id_sync(existing_row["id"])
+                        if existing is not None:
+                            return existing
                 cursor.execute(
                     """
-                    INSERT INTO public.graph_sources (id, name, description, kind, workspace, owner_user_id, created_by)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
-                    RETURNING id, name, description, kind, workspace, owner_user_id, created_by, created_at, updated_at, archived_at,
+                    INSERT INTO public.graph_sources (id, name, description, kind, workspace, owner_user_id, team_id, created_by)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING id, name, description, kind, workspace, owner_user_id, team_id, created_by, created_at, updated_at, archived_at,
                               delete_state, delete_step, delete_attempts, delete_error, delete_started_at, delete_updated_at
                     """,
-                    (source_id, source_name, description.strip(), kind, workspace_for_source(source_id), owner_user_id, user.user_id),
+                    (source_id, source_name, description.strip(), kind, workspace_for_source(source_id), owner_user_id, team_id_value, user.user_id),
                 )
                 created = map_source(cursor.fetchone())
             connection.commit()
             return created
     except UniqueViolation as exc:
+        if kind == "team" and team_id_value:
+            existing = _get_team_source_by_id(team_id_value)
+            if existing is not None:
+                return existing
         raise GraphRagError("source 名称已存在", "duplicate_source") from exc
 
 
@@ -175,13 +207,28 @@ def _get_source_by_id_sync(source_id: str) -> GraphSource | None:
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT id, name, description, kind, workspace, owner_user_id, created_by, created_at, updated_at, archived_at,
-                       delete_state, delete_step, delete_attempts, delete_error, delete_started_at, delete_updated_at
+                f"""
+                SELECT {_SOURCE_COLUMNS}
                 FROM public.graph_sources
                 WHERE id = %s AND archived_at IS NULL
                 """,
                 (source_id,),
+            )
+            row = cursor.fetchone()
+            return map_source(row) if row else None
+
+
+def _get_team_source_by_id(team_id: str) -> GraphSource | None:
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"""
+                SELECT {_SOURCE_COLUMNS}
+                FROM public.graph_sources
+                WHERE kind = 'team' AND team_id = %s AND archived_at IS NULL
+                LIMIT 1
+                """,
+                (team_id,),
             )
             row = cursor.fetchone()
             return map_source(row) if row else None
@@ -216,19 +263,24 @@ async def get_manageable_source(user: UserContext, source_id: str) -> GraphSourc
 
 
 def _list_readable_sources_sync(user: UserContext) -> list[GraphSource]:
+    team_ids = list(user.team_ids) if user.team_ids else []
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT id, name, description, kind, workspace, owner_user_id, created_by, created_at, updated_at, archived_at,
-                       delete_state, delete_step, delete_attempts, delete_error, delete_started_at, delete_updated_at
+                f"""
+                SELECT {_SOURCE_COLUMNS}
                 FROM public.graph_sources
                 WHERE archived_at IS NULL
                   AND delete_state = 'active'
-                  AND (%s = true OR kind = 'public' OR owner_user_id = %s)
+                  AND (
+                    %s = true
+                    OR kind = 'public'
+                    OR owner_user_id = %s
+                    OR (kind = 'team' AND team_id = ANY(%s))
+                  )
                 ORDER BY kind ASC, name ASC
                 """,
-                (user.is_admin, user.user_id),
+                (user.is_admin, user.user_id, team_ids),
             )
             return [map_source(row) for row in cursor.fetchall()]
 
@@ -254,12 +306,11 @@ async def update_source(
         with get_connection() as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
-                    """
+                    f"""
                     UPDATE public.graph_sources
                     SET name = %s, description = %s, updated_at = now()
                     WHERE id = %s AND delete_state = 'active'
-                    RETURNING id, name, description, kind, workspace, owner_user_id, created_by, created_at, updated_at, archived_at,
-                              delete_state, delete_step, delete_attempts, delete_error, delete_started_at, delete_updated_at
+                    RETURNING {_SOURCE_COLUMNS}
                     """,
                     (next_name, next_description, source_id),
                 )

@@ -37,7 +37,7 @@ _LIGHTRAG_VDB_TABLE_PREFIXES = (
     "lightrag_vdb_relation_",
 )
 _SOURCE_COLUMNS = (
-    "id, name, description, kind, workspace, owner_user_id, created_by, "
+    "id, name, description, kind, workspace, owner_user_id, team_id, created_by, "
     "created_at, updated_at, archived_at, delete_state, delete_step, "
     "delete_attempts, delete_error, delete_started_at, delete_updated_at"
 )

@@ -44,3 +44,9 @@ PROJECT_SCAN.md
 # 教学工具残留，不进求职仓库
 .claude/
 .specify/
+.agents/
+
+# 评测资产：缓存与原始运行流可再生成，不入库（结论 JSON 保留）
+eval/cache/
+eval/runs/**/run.jsonl
+eval/runs/**/scores.jsonl

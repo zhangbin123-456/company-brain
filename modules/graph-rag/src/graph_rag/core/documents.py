@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import json
 import logging
 from dataclasses import dataclass
@@ -119,12 +120,13 @@ def assert_valid_text(text: str) -> str:
 def _decode_upload_content(file_type: str, content: bytes) -> tuple[str, str | None]:
     """上传字节 → (入库文本, 内容摘要)。
 
-    - xlsx：二进制(zip 容器)。latin-1 无损映射进 TEXT 列，摘要按原始字节算；
+    - xlsx：二进制(zip 容器)。base64 无损映射进 TEXT 列(NUL 安全——latin-1 直映射会
+      把 zip 内的 NUL 字节带进 PostgreSQL TEXT 导致 DataError)，摘要按原始字节算；
       ingest 阶段按 metadata.content_encoding 还原 bytes 走结构化直灌(FR-326)。
     - 其余类型：必须是 UTF-8 文本，诚实拒收二进制。
     """
     if file_type == "xlsx":
-        text = content.decode("latin-1")
+        text = base64.b64encode(content).decode("ascii")
         if len(text) > 2_000_000:
             raise GraphRagError("文档内容不能超过 2000000 字符")
         return text, sha256(content).hexdigest()
@@ -175,7 +177,7 @@ def _admit_processing_document(
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT id, name, description, kind, workspace, owner_user_id, created_by,
+                SELECT id, name, description, kind, workspace, owner_user_id, team_id, created_by,
                        created_at, updated_at, archived_at, delete_state, delete_step,
                        delete_attempts, delete_error, delete_started_at, delete_updated_at
                 FROM public.graph_sources
@@ -190,7 +192,8 @@ def _admit_processing_document(
             source = GraphSource(
                 id=source_row["id"], name=source_row["name"], description=source_row["description"],
                 kind=source_row["kind"], workspace=source_row["workspace"],
-                owner_user_id=source_row["owner_user_id"], created_by=source_row["created_by"],
+                owner_user_id=source_row["owner_user_id"], team_id=source_row["team_id"],
+                created_by=source_row["created_by"],
                 created_at=source_row["created_at"], updated_at=source_row["updated_at"],
                 archived_at=source_row["archived_at"], delete_state=source_row["delete_state"],
                 delete_step=source_row["delete_step"], delete_attempts=source_row["delete_attempts"],
@@ -326,8 +329,8 @@ async def create_uploaded_document(
     text, content_digest = _decode_upload_content(file_type, content)
     metadata = {"content_type": content_type, "size_bytes": len(content), "ingest_type": "upload"}
     if file_type == "xlsx":
-        # 二进制暂存为 latin-1 文本，ingest 阶段按此标记还原原始 bytes。
-        metadata["content_encoding"] = "latin-1"
+        # 二进制暂存为 base64 文本(NUL 安全)，ingest 阶段按此标记还原原始 bytes。
+        metadata["content_encoding"] = "base64"
     admission = _admit_processing_document(
         user,
         source_id,
@@ -393,8 +396,8 @@ async def create_and_schedule_uploaded_document(
     text, content_digest = _decode_upload_content(file_type, content)
     metadata = {"content_type": content_type, "size_bytes": len(content), "ingest_type": "upload"}
     if file_type == "xlsx":
-        # 二进制暂存为 latin-1 文本，ingest 阶段按此标记还原原始 bytes。
-        metadata["content_encoding"] = "latin-1"
+        # 二进制暂存为 base64 文本(NUL 安全)，ingest 阶段按此标记还原原始 bytes。
+        metadata["content_encoding"] = "base64"
     async with get_admission_lock(source_id):
         admission = _admit_processing_document(
             user,
@@ -533,10 +536,13 @@ async def process_document_ingest(
     # 删除屏障仅覆盖 repo 既有文本入图;结构化并发删除隔离归 P15/后续,不在本次范围)。
     document = await get_document_by_id(document_id)
     if document is not None and is_structured_file_type(document.file_type):
-        # xlsx 上传时以 latin-1 无损暂存字节(content_text 为 TEXT 列)，此处还原
+        # xlsx 上传时以 base64 无损暂存字节(content_text 为 TEXT 列，NUL 安全)，此处还原
         # 原始 bytes，供 parse_table_bytes 按 PK 魔数识别走 openpyxl 解析(FR-326)。
         content: bytes | str = text
-        if document.metadata.get("content_encoding") == "latin-1":
+        content_encoding = document.metadata.get("content_encoding")
+        if content_encoding == "base64":
+            content = base64.b64decode(text.encode("ascii"), validate=False)
+        elif content_encoding == "latin-1":  # 兼容历史存量(latin-1 直映射无法携带 NUL，仅文本表可用)
             content = text.encode("latin-1")
         try:
             from graph_rag.core.csv_kg import ingest_structured_document
@@ -791,7 +797,7 @@ async def get_readable_document(user: UserContext, document_id: str) -> GraphDoc
             document = map_document(row)
             cursor.execute(
                 """
-                SELECT id, name, description, kind, workspace, owner_user_id, created_by,
+                SELECT id, name, description, kind, workspace, owner_user_id, team_id, created_by,
                        created_at, updated_at, archived_at, delete_state, delete_step,
                        delete_attempts, delete_error, delete_started_at, delete_updated_at
                 FROM public.graph_sources
@@ -816,7 +822,7 @@ async def list_readable_documents(user: UserContext, source_id: str | None = Non
             if source_id:
                 cursor.execute(
                     """
-                    SELECT id, name, description, kind, workspace, owner_user_id, created_by,
+                    SELECT id, name, description, kind, workspace, owner_user_id, team_id, created_by,
                            created_at, updated_at, archived_at, delete_state, delete_step,
                            delete_attempts, delete_error, delete_started_at, delete_updated_at
                     FROM public.graph_sources
@@ -832,6 +838,7 @@ async def list_readable_documents(user: UserContext, source_id: str | None = Non
                 if source.delete_state != "active":
                     raise GraphRagError("source 正在删除或删除失败，当前不可用", "source_unavailable")
                 assert_can_read_source(user, source)
+            team_ids = list(user.team_ids) if user.team_ids else []
             cursor.execute(
                 """
                 SELECT d.id, d.source_id, d.original_filename, d.file_type, d.status, d.content_hash,
@@ -841,11 +848,16 @@ async def list_readable_documents(user: UserContext, source_id: str | None = Non
                 WHERE d.archived_at IS NULL
                   AND s.delete_state = 'active'
                   AND (%s::text IS NULL OR d.source_id = %s)
-                  AND (%s = true OR s.kind = 'public' OR s.owner_user_id = %s)
+                  AND (
+                    %s = true
+                    OR s.kind = 'public'
+                    OR s.owner_user_id = %s
+                    OR (s.kind = 'team' AND s.team_id = ANY(%s))
+                  )
                 ORDER BY d.created_at DESC
                 LIMIT 200
                 """,
-                (source_id, source_id, user.is_admin, user.user_id),
+                (source_id, source_id, user.is_admin, user.user_id, team_ids),
             )
             return [map_document(row) for row in cursor.fetchall()]
 

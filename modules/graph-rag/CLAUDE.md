@@ -75,12 +75,13 @@ LightRAG 在 PostgreSQL/pgvector 中维护 KV、向量与文档状态，在 Neo4
 
 ## 权限模型
 
-Source 分为 `private` 和 `public`：
+Source 分为 `private`、`team` 和 `public`（S0.5 新增 team 档）：
 
 - private source 只有 owner 和管理员可读；owner 和管理员可管理。
+- team source（`team_id` 非空）只有该团队成员和管理员可读；仅管理员可管理（创建/删除/改绑）。创建幂等：同一 team_id 重复创建返回既有 source。
 - public source 所有用户可读；只有管理员可创建和管理。
-- 文档与 GraphRAG 查询都通过所属 source 做权限过滤。
-- 普通用户读取 sources 时，如果还没有 private source，会自动创建默认 `user/<username>` source。
+- 文档与 GraphRAG 查询都通过所属 source 做权限过滤（`can_read_source`）。
+- 用户团队通过契约传递：HTTP `x-ff-team-ids` header（逗号分隔）；MCP 环境变量 `FF_TEAM_IDS`。
 
 Agent Gateway 只能通过 GraphRAG MCP tools 调用模块能力，不允许直接访问 GraphRAG 数据库或 LightRAG workspace。
 
@@ -95,14 +96,17 @@ Agent Gateway 只能通过 GraphRAG MCP tools 调用模块能力，不允许直�
 结构化直灌类型（`ainsert_custom_kg`，不过 LLM，行→实体/关系）：
 
 - `csv`
-- `xlsx`（上传时以 latin-1 无损暂存字节入 TEXT 列，ingest 时按 metadata.content_encoding 还原解析）
+- `xlsx`（上传时以 base64 无损暂存字节入 TEXT 列——latin-1 直映射会携带 zip 内 NUL 字节导致 PG DataError；ingest 时按 metadata.content_encoding 还原解析）
 
 结构化映射契约（`core/csv_kg.py`）：
 
 - 主体实体优先取名称类实体列（客户名称）；编号类列（客户编号）归属性，不成为节点名。
+- 无名称类实体列的纯属性/数值表（差旅标准/路线图/测算预算等）兜底：以第一列为实体列（类型「记录」），行文本仍完整进 chunk 供检索。
 - 类别列（行业/签约模块）跨行去重成独立节点（行业/产品），挂 (主体)-[属于/签约]->(类别) 关系；多值单元格按逗号拆分。
 - 人员列挂 [对接/负责] 关系（经理/负责人语义为「负责」）。
 - 主体实体描述只保留编号/状态精简短字段；完整行文本保留在 chunk 供检索兜底。
+- 前导元数据块（文档编号/版本/密级等 ≤2 列 key-value 行）从表头识别中剥离，作为 preamble chunk 入图锚定 doc_id/版本证据；数据表首行=表头。
+- xlsx 遍历全部 sheet：纯元数据 sheet（说明页）跳过，每个含数据表的 sheet 独立成表（多表工作簿全部入图，不丢后置 sheet）。
 
 处理规则：
 

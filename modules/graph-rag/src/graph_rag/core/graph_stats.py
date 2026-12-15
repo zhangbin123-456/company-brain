@@ -29,13 +29,18 @@ def _readable_workspaces(connection, user: UserContext) -> list[str]:
             "WHERE archived_at IS NULL AND delete_state = 'active'"
         ).fetchall()
     else:
+        team_ids = list(user.team_ids) if user.team_ids else []
         rows = connection.execute(
             """
             SELECT workspace FROM public.graph_sources
             WHERE archived_at IS NULL AND delete_state = 'active'
-              AND (kind = 'public' OR owner_user_id = %s)
+              AND (
+                kind = 'public'
+                OR owner_user_id = %s
+                OR (kind = 'team' AND team_id = ANY(%s))
+              )
             """,
-            (user.user_id,),
+            (user.user_id, team_ids),
         ).fetchall()
     return [row["workspace"] for row in rows]
 

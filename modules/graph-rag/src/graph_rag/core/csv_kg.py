@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from dataclasses import dataclass, field
 
 from graph_rag.core.errors import GraphRagError
@@ -62,6 +63,7 @@ TYPE_CUSTOMER = "客户"
 TYPE_SUPPLIER = "供应商"
 TYPE_PERSON = "人员"
 TYPE_ORG = "组织"
+TYPE_RECORD = "记录"
 
 
 @dataclass(frozen=True)
@@ -177,6 +179,45 @@ _RESTKEY = "__extra_fields__"
 _XLSX_MAGIC = b"PK\x03\x04"
 
 
+_META_KEY_RE = re.compile(r"^[^,，]{0,20}[：:]")
+_META_PREAMBLE_KEYS = ("文档编号", "版本", "生效日期", "废止日期", "所属部门", "密级", "适用范围", "负责人", "编号")
+
+
+def _is_metadata_row(cells: list[str]) -> bool:
+    """前导元数据行判定：≤1 个非空单元格(标题/说明/编号行)或 2 列 key-value 元数据行。"""
+    non_empty = [c.strip() for c in cells if c and c.strip()]
+    if len(non_empty) <= 1:
+        return True
+    if len(non_empty) == 2:
+        return bool(_META_KEY_RE.match(non_empty[0]))
+    return False
+
+
+def _split_leading_metadata(rows_raw: list[list[str]]) -> tuple[list[list[str]], list[list[str]]]:
+    """拆出前导元数据块(文档编号/版本/密级等)与数据表(数据表首行=表头)。
+
+    只剥前导行——首个非元数据行即表头，其后不再判元数据(数据行可能是 key-value 形状)。
+    """
+    for i, row in enumerate(rows_raw):
+        if not _is_metadata_row(row):
+            return rows_raw[:i], rows_raw[i:]
+    return rows_raw, []
+
+
+def _preamble_text(meta_rows: list[list[str]]) -> str:
+    """元数据块 → 检索用纯文本(保留 doc_id/版本/密级，供 chunk 锚定证据)。"""
+    lines: list[str] = []
+    for row in meta_rows:
+        cells = [c.strip() for c in row if c and c.strip()]
+        if not cells:
+            continue
+        if len(cells) == 1:
+            lines.append(cells[0])
+        else:
+            lines.append(f"{cells[0].rstrip('：:')}：{cells[1]}")
+    return "\n".join(lines)
+
+
 def _rows_to_table(rows_raw: list[list[str]]) -> tuple[list[str], list[dict]]:
     """把二维单元格矩阵(rows_raw[0]=表头)规范化为 (headers, records)。
 
@@ -214,8 +255,13 @@ def _cell_to_str(value) -> str:
     return str(value)
 
 
-def _parse_xlsx_bytes(content: bytes) -> tuple[list[str], list[dict]]:
-    """openpyxl 读 xlsx 首个非空 sheet → 规范化行矩阵 → 走 CSV 同 rows→records 路径(AM-713)。"""
+def _parse_xlsx_bytes_multi(content: bytes) -> tuple[str, list[tuple[str, list[str], list[dict]]]]:
+    """openpyxl 遍历全部 sheet：跳过纯元数据 sheet(说明页)，每个含数据表的 sheet 独立成表。
+
+    - 前导元数据行(文档编号/版本/密级等)从各 sheet 汇总为 preamble 文本(按 sheet 顺序)，
+      供 chunk 锚定 doc_id/版本证据(数值/版本题依赖)。
+    - 多数据表工作簿(周报/测算+预算)全部入图，不丢后置 sheet。
+    """
     try:
         from openpyxl import load_workbook
     except ImportError as exc:  # pragma: no cover - 依赖已声明,防御性
@@ -225,34 +271,39 @@ def _parse_xlsx_bytes(content: bytes) -> tuple[list[str], list[dict]]:
     except Exception as exc:  # noqa: BLE001 - openpyxl 抛型繁多,统一转诚实拒收
         raise GraphRagError(f"xlsx 解析失败：{exc}", "unsupported_file_type") from exc
     try:
-        rows_raw: list[list[str]] = []
-        chosen = None
+        tables: list[tuple[str, list[str], list[dict]]] = []
+        preamble_parts: list[str] = []
         for sheet in workbook.worksheets:
-            candidate: list[list[str]] = []
+            rows_raw: list[list[str]] = []
             for row in sheet.iter_rows(values_only=True):
                 cells = [_cell_to_str(v) for v in row]
                 if any(c.strip() for c in cells):  # 跳过整行空(xlsx 常见拖尾空行)
-                    candidate.append(cells)
-            if candidate:  # 首个含数据的 sheet
-                chosen = candidate
-                break
-        rows_raw = chosen or []
+                    rows_raw.append(cells)
+            if not rows_raw:
+                continue
+            meta_rows, data_rows = _split_leading_metadata(rows_raw)
+            if meta_rows:
+                preamble_parts.append(f"[{sheet.title}]\n" + _preamble_text(meta_rows))
+            if not data_rows:
+                continue  # 纯元数据 sheet(说明页/封面)
+            tables.append((sheet.title, *_rows_to_table(data_rows)))
     finally:
         workbook.close()
-    if not rows_raw:
-        raise GraphRagError("xlsx 无非空 sheet(无表头)", "empty_table")
-    return _rows_to_table(rows_raw)
+    if not tables:
+        raise GraphRagError("xlsx 无含数据表的 sheet(无表头)", "empty_table")
+    return "\n".join(preamble_parts), tables
 
 
-def parse_table_bytes(content: bytes | str) -> tuple[list[str], list[dict]]:
-    """把 CSV/xlsx 字节或 CSV 字符串解析为 (headers, records)。
+def parse_table_bytes_multi(content: bytes | str) -> tuple[str, list[tuple[str, list[str], list[dict]]]]:
+    """把 CSV/xlsx 字节或 CSV 字符串解析为 (preamble 文本, [(sheet名, headers, records), ...])。
 
-    - xlsx 字节(PK\\x03\\x04 头)→ openpyxl 读首个非空 sheet(AM-713,与 CSV 对称)。
+    - xlsx 字节(PK\\x03\\x04 头)→ openpyxl 遍历全部 sheet(AM-713,与 CSV 对称)。
+    - 前导元数据块(文档编号/版本/密级等)→ preamble 文本(检索锚定 doc_id)，不参与表头识别。
     - 非 UTF-8 CSV 字节 → GraphRagError(unsupported_file_type),不静默乱码(AM-715)。
     - 空表/无表头 → GraphRagError。
     """
     if isinstance(content, bytes) and content[:4] == _XLSX_MAGIC:
-        return _parse_xlsx_bytes(content)
+        return _parse_xlsx_bytes_multi(content)
     if isinstance(content, bytes):
         try:
             text = content.decode("utf-8")
@@ -266,7 +317,20 @@ def parse_table_bytes(content: bytes | str) -> tuple[list[str], list[dict]]:
         rows_raw = list(reader)
     except csv.Error as exc:
         raise GraphRagError(f"CSV 解析失败：{exc}", "unsupported_file_type") from exc
-    return _rows_to_table(rows_raw)
+    meta_rows, data_rows = _split_leading_metadata(rows_raw)
+    if not data_rows:
+        raise GraphRagError("表格内容为空(无表头)", "empty_table")
+    table = _rows_to_table(data_rows)
+    return _preamble_text(meta_rows), [("CSV", table[0], table[1])]
+
+
+def parse_table_bytes(content: bytes | str) -> tuple[list[str], list[dict]]:
+    """单表兼容入口(coexist/dry-run 等既有调用方)：取第一个数据表；无表则 GraphRagError。"""
+    _, tables = parse_table_bytes_multi(content)
+    if not tables:
+        raise GraphRagError("表格内容为空(无表头)", "empty_table")
+    _, headers, records = tables[0]
+    return headers, records
 
 
 # ── custom_kg 构造(行→实体/关系/chunk)+ 部分成功诊断 ────────────────────────────────
@@ -311,7 +375,8 @@ def _row_text(headers: list[str], record: dict) -> str:
     return "；".join(parts) if parts else "(空行)"
 
 
-def build_custom_kg(headers: list[str], records: list[dict], *, filename: str, doc_id: str) -> BuildResult:
+def build_custom_kg(headers: list[str], records: list[dict], *, filename: str, doc_id: str,
+                    doc_no: str = "") -> BuildResult:
     """把行列映射为 LightRAG `custom_kg`(entities/relationships/chunks)+ 诊断报告。
 
     - 主体实体列 = 优先名称类实体列(客户名称)，其次第一个非人员实体列；编号类列(客户编号)已归属性。
@@ -331,13 +396,24 @@ def build_custom_kg(headers: list[str], records: list[dict], *, filename: str, d
     category_cols = [h for h in valid_headers if roles[h].role == ROLE_CATEGORY]
     attribute_cols = [h for h in valid_headers if roles[h].role == ROLE_ATTRIBUTE]
 
+    fallback_col: str | None = None
     primary_cols = org_entity_cols or entity_cols
     if not primary_cols:
-        raise GraphRagError("无法识别任何实体列，无法结构化入图", "no_entity_column")
-    # 优先名称类实体列(客户名称)，避免把编号/代码列当主体(修复 ZY-C-XXXX 编号成为节点名)。
-    name_like = [c for c in primary_cols if c.endswith("名称") or c.endswith("名")]
+        # 纯属性/数值表兜底(差旅标准/路线图/测算预算等无名称类列)：以第一列为
+        # 主体实体列——行文本仍完整进 chunk 供检索，数值题证据不丢。
+        fallback_col = valid_headers[0] if valid_headers else None
+        if fallback_col is None:
+            raise GraphRagError("无法识别任何实体列，无法结构化入图", "no_entity_column")
+        primary_cols = [fallback_col]
+        name_like: list[str] = []
+    else:
+        # 优先名称类实体列(客户名称)，避免把编号/代码列当主体(修复 ZY-C-XXXX 编号成为节点名)。
+        name_like = [c for c in primary_cols if c.endswith("名称") or c.endswith("名")]
     primary_col = name_like[0] if name_like else primary_cols[0]
-    primary_type = roles[primary_col].entity_type or TYPE_ORG
+    if fallback_col is not None:
+        primary_type = TYPE_RECORD
+    else:
+        primary_type = roles[primary_col].entity_type or TYPE_ORG
 
     # 描述只保留编号类 + 状态类属性(简短)，其余属性仍通过行 chunk 供检索兜底。
     desc_cols = [
@@ -397,8 +473,13 @@ def build_custom_kg(headers: list[str], records: list[dict], *, filename: str, d
             continue
 
         source_id = f"{doc_id}#row{row_no}"
+        # S5 单杠杆（graph 证据锚定）：行 chunk 前置「文档编号」——行文本相关性高、
+        # 必被检索返回，编号随 chunk 进入引用文本可被溯源提取（preamble 独立 chunk
+        # 与查询相关性低，常排不进检索 top-k，不能作为唯一锚定通道）。
+        # doc_no 由 ingest 流程从文件 preamble 解析（如 HR-ORG-007）；doc_id 是内部 UUID 不带编号。
+        _doc_prefix = f"文档编号：{doc_no}；" if doc_no else ""
         chunks.append({
-            "content": _row_text(headers, record),
+            "content": f"{_doc_prefix}{_row_text(headers, record)}",
             "source_id": source_id,
             "file_path": filename,
             "chunk_order_index": i,
@@ -532,7 +613,11 @@ async def ingest_structured_document(
                 _lease=_NO_INGEST_LEASE,
             )
 
-    headers, records = parse_table_bytes(content)
+    preamble_text, tables = parse_table_bytes_multi(content)
+
+    # S5：从 preamble 解析文档编号（如 HR-ORG-007）供行 chunk 前置锚定；doc_id 是内部 UUID。
+    _m = re.search(r"文档编号[:：]\s*([A-Za-z]{2,8}-[A-Za-z]{2,8}-\d{3})", preamble_text or "")
+    doc_no = _m.group(1) if _m else ""
 
     rag = (
         await lightrag_service.get_lightrag_for_ingest(source, doc_id, _lease)
@@ -540,34 +625,54 @@ async def ingest_structured_document(
         else await lightrag_service.get_lightrag(source)
     )
 
-    # 按行分批：每批独立构造 custom_kg 调一次 ainsert_custom_kg(合并诊断/计数)。
-    batches = [records[i:i + batch_size] for i in range(0, len(records), batch_size)] or [[]]
+    # 按 sheet × 行分批：每批独立构造 custom_kg 调一次 ainsert_custom_kg(合并诊断/计数)。
     agg_names: dict[str, str] = {}
     agg_pairs: set = set()
     diagnostics: list[dict] = []
     skipped_columns: list[dict] = []
     success_rows = 0
+    total_rows = 0
     ainsert_calls = 0
+    batch_count = 0
+    preamble_added = False
 
-    for bi, batch in enumerate(batches):
-        build = build_custom_kg(headers, batch, filename=filename, doc_id=f"{doc_id}#b{bi}")
-        if build.custom_kg["entities"]:
-            await rag.ainsert_custom_kg(build.custom_kg)
-            ainsert_calls += 1
-        for e in build.custom_kg["entities"]:
-            agg_names[e["entity_name"]] = e["entity_type"]
-        for r in build.custom_kg["relationships"]:
-            agg_pairs.add(tuple(sorted((r["src_id"], r["tgt_id"]))))
-        # batch 行号偏移修正到全表 1-based。
-        offset = bi * batch_size
-        for d in build.diagnostics:
-            d = dict(d)
-            d["row"] = d["row"] + offset
-            diagnostics.append(d)
-        for sc in build.skipped_columns:
-            if sc not in skipped_columns:
-                skipped_columns.append(sc)
-        success_rows += build.success_rows
+    for sheet_name, headers, records in tables:
+        sheet_anchor = filename if sheet_name == "CSV" else f"{filename}#{sheet_name}"
+        batches = [records[i:i + batch_size] for i in range(0, len(records), batch_size)] or [[]]
+        batch_count += len(batches)
+        total_rows += len(records)
+        for bi, batch in enumerate(batches):
+            build = build_custom_kg(headers, batch, filename=sheet_anchor,
+                                    doc_id=f"{doc_id}#{sheet_name}#b{bi}", doc_no=doc_no)
+            if preamble_text and not preamble_added:
+                # 元数据头(doc_id/版本/密级)作为检索 chunk 锚定证据——数值/版本/事实题依赖。
+                build.custom_kg.setdefault("chunks", []).append(
+                    {
+                        "content": preamble_text,
+                        "source_id": f"{doc_id}#meta",
+                        "file_path": filename,
+                        "chunk_order_index": -1,
+                    }
+                )
+                preamble_added = True
+            if build.custom_kg["entities"] or build.custom_kg["chunks"]:
+                await rag.ainsert_custom_kg(build.custom_kg)
+                ainsert_calls += 1
+            for e in build.custom_kg["entities"]:
+                agg_names[e["entity_name"]] = e["entity_type"]
+            for r in build.custom_kg["relationships"]:
+                agg_pairs.add(tuple(sorted((r["src_id"], r["tgt_id"]))))
+            # batch 行号偏移修正到该 sheet 内 1-based。
+            offset = bi * batch_size
+            for d in build.diagnostics:
+                d = dict(d)
+                d["row"] = d["row"] + offset
+                d["sheet"] = sheet_name
+                diagnostics.append(d)
+            for sc in build.skipped_columns:
+                if sc not in skipped_columns:
+                    skipped_columns.append(sc)
+            success_rows += build.success_rows
 
     type_distribution: dict[str, int] = {}
     for etype in agg_names.values():
@@ -577,13 +682,14 @@ async def ingest_structured_document(
         "entity_count": len(agg_names),
         "relation_count": len(agg_pairs),
         "type_distribution": type_distribution,
-        "data_rows": len(records),
+        "data_rows": total_rows,
         "success_rows": success_rows,
         "failed_rows": len(diagnostics),
         "skipped_columns": skipped_columns,
         "diagnostics": diagnostics,
         "ainsert_custom_kg_calls": ainsert_calls,
-        "batches": len(batches),
+        "batches": batch_count,
+        "preamble_chars": len(preamble_text),
     }
     return {
         "mode": "apply",

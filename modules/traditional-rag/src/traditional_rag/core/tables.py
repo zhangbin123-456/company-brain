@@ -148,19 +148,84 @@ def build_parsed_table(sheet_name: str, raw_rows: list[list[object]], metadata: 
     )
 
 
+_META_KEY_RE = re.compile(r"^[^,，]{0,20}[：:]")
+
+
+def _split_leading_metadata(rows: list[list[object]]) -> tuple[list[list[object]], list[list[object]]]:
+    """拆出前导元数据块(文档编号/版本/密级等)与数据表(数据表首行=表头)。
+
+    - 前导行 ≤1 个非空单元格(标题/说明行)或 2 列 key-value 元数据行 → 元数据块。
+    - 只剥前导行——首个非元数据行即表头，其后不再判(数据行可能是 key-value 形状)。
+    """
+    for i, row in enumerate(rows):
+        non_empty = [str(v).strip() for v in row if v is not None and str(v).strip()]
+        is_meta = len(non_empty) <= 1 or (len(non_empty) == 2 and bool(_META_KEY_RE.match(non_empty[0])))
+        if not is_meta:
+            return rows[:i], rows[i:]
+    return rows, []
+
+
+def build_info_table(sheet_name: str, meta_rows: list[list[object]]) -> ParsedTable | None:
+    """前导元数据块 → 2 列「字段/值」表(doc_id/版本/密级可被表格查询与文档预览检索)。"""
+    info_rows: list[dict] = []
+    for row in meta_rows:
+        cells = [str(v).strip() for v in row if v is not None and str(v).strip()]
+        if not cells:
+            continue
+        if len(cells) == 1 and _META_KEY_RE.match(cells[0]):
+            sep = "：" if "：" in cells[0] else ":"
+            key, _, value = cells[0].partition(sep)
+            if key and value:
+                info_rows.append({"字段": key.strip(), "值": value.strip()})
+        elif len(cells) >= 2 and _META_KEY_RE.match(cells[0]):
+            key = cells[0].rstrip("：:")
+            if key:
+                info_rows.append({"字段": key, "值": cells[1]})
+    if not info_rows:
+        return None
+    columns = [
+        {"name": "字段", "type": "string", "index": 0, "non_null_count": len(info_rows)},
+        {"name": "值", "type": "string", "index": 1, "non_null_count": len(info_rows)},
+    ]
+    return ParsedTable(
+        sheet_name=sheet_name,
+        columns=columns,
+        rows=info_rows,
+        metadata={"parser": "document_metadata", "column_count": 2, "row_count": len(info_rows)},
+    )
+
+
+def _read_csv_rows(text: str) -> tuple[list[list[str]], str]:
+    """CSV 文本 → 行矩阵 + 分隔符。Sniffer 失败/给出非法分隔符时回退 excel 方言。
+
+    Py3.13 的 csv.Sniffer 对带元数据头的文本可能返回非法分隔符——reader 抛
+    ValueError("bad delimiter value")(注意：3.13 是 ValueError，不是 csv.Error)；
+    此处把 sniff 与首次读取都兜底到 csv.excel。
+    """
+    try:
+        dialect = csv.Sniffer().sniff(text[:4096])
+    except (csv.Error, ValueError):
+        dialect = csv.excel
+    try:
+        return list(csv.reader(StringIO(text), dialect)), dialect.delimiter
+    except (csv.Error, ValueError):
+        return list(csv.reader(StringIO(text), csv.excel)), ","
+
+
 def parse_csv_table(path: Path) -> list[ParsedTable]:
     raw = path.read_bytes()
     text = raw.decode("utf-8-sig", errors="replace")
-    sample = text[:4096]
-    try:
-        dialect = csv.Sniffer().sniff(sample)
-    except csv.Error:
-        dialect = csv.excel
-    rows = list(csv.reader(StringIO(text), dialect))
-    table = build_parsed_table("CSV", rows, {"parser": "csv", "dialect": dialect.delimiter})
+    rows, delimiter = _read_csv_rows(text)
+    meta_rows, data_rows = _split_leading_metadata(rows)
+    tables: list[ParsedTable] = []
+    info = build_info_table("文档信息", meta_rows)
+    if info:
+        tables.append(info)
+    table = build_parsed_table("CSV", data_rows, {"parser": "csv", "dialect": delimiter})
     if not table:
         raise TraditionalRagError("CSV 未抽取到可查询表格", "parser_error")
-    return [table]
+    tables.append(table)
+    return tables
 
 
 def xlsx_column_index(cell_ref: str) -> int:
@@ -236,6 +301,7 @@ def parse_xlsx_table(path: Path) -> list[ParsedTable]:
             shared_strings = xlsx_shared_strings(archive)
             ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
             tables: list[ParsedTable] = []
+            info_table: ParsedTable | None = None
             for sheet_index, (sheet_name, sheet_path) in enumerate(xlsx_sheet_paths(archive)):
                 root = ElementTree.fromstring(archive.read(sheet_path))
                 raw_rows: list[list[object]] = []
@@ -248,13 +314,18 @@ def parse_xlsx_table(path: Path) -> list[ParsedTable]:
                             values.append(None)
                         values[column_index] = xlsx_cell_value(cell, shared_strings, ns)
                     raw_rows.append(values)
+                meta_rows, data_rows = _split_leading_metadata(raw_rows)
+                if meta_rows and info_table is None:
+                    info_table = build_info_table("文档信息", meta_rows)
                 table = build_parsed_table(
                     sheet_name,
-                    raw_rows,
+                    data_rows,
                     {"parser": "xlsx", "sheet_index": sheet_index, "sheet_path": sheet_path},
                 )
                 if table:
                     tables.append(table)
+            if info_table is not None:
+                tables.insert(0, info_table)
             if not tables:
                 raise TraditionalRagError("XLSX 未抽取到可查询表格", "parser_error")
             return tables

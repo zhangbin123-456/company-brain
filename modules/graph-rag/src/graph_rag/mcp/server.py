@@ -18,10 +18,12 @@ def resolve_user_context() -> UserContext:
     token = os.getenv(TOKEN_ENV)
     if not token:
         raise RuntimeError(f"{TOKEN_ENV} is not configured")
+    team_ids = tuple(part.strip() for part in os.getenv("FF_TEAM_IDS", "").split(",") if part.strip())
     return UserContext(
         user_id=os.getenv("FF_USER_ID", ""),
         username=os.getenv("FF_USERNAME", ""),
         is_admin=os.getenv("FF_IS_ADMIN") == "true",
+        team_ids=team_ids,
     )
 
 
@@ -46,6 +48,7 @@ async def graph_list_sources() -> dict:
                 "description": source.description,
                 "kind": source.kind,
                 "owner_user_id": source.owner_user_id,
+                "team_id": source.team_id,
                 "created_at": source.created_at.isoformat(),
                 "updated_at": source.updated_at.isoformat(),
             }

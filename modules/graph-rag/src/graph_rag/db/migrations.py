@@ -55,6 +55,43 @@ def _migrate_core_schema() -> None:
                 ON public.graph_sources (kind, owner_user_id, archived_at);
                 """
             )
+            # S0.5(team 档)：graph_sources 加 team 可见范围。幂等：列 ADD IF NOT EXISTS；
+            # kind/owner 两个内联 CHECK 按幂等 drop+add 重建（扩 'team' + team_id 约束），
+            # 既有 private/public 行 team_id 为 NULL，新约束下零回归。
+            cursor.execute(
+                "ALTER TABLE public.graph_sources ADD COLUMN IF NOT EXISTS team_id TEXT;"
+            )
+            cursor.execute(
+                "ALTER TABLE public.graph_sources DROP CONSTRAINT IF EXISTS graph_sources_kind_check;"
+            )
+            cursor.execute(
+                "ALTER TABLE public.graph_sources DROP CONSTRAINT IF EXISTS graph_sources_check;"
+            )
+            cursor.execute(
+                """
+                ALTER TABLE public.graph_sources
+                ADD CONSTRAINT graph_sources_kind_check CHECK (kind IN ('private', 'public', 'team'));
+                """
+            )
+            cursor.execute(
+                """
+                ALTER TABLE public.graph_sources
+                ADD CONSTRAINT graph_sources_owner_check CHECK (
+                  (kind = 'private' AND owner_user_id IS NOT NULL AND team_id IS NULL)
+                  OR
+                  (kind = 'public' AND owner_user_id IS NULL AND team_id IS NULL)
+                  OR
+                  (kind = 'team' AND owner_user_id IS NULL AND team_id IS NOT NULL)
+                );
+                """
+            )
+            cursor.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_graph_sources_team_id
+                ON public.graph_sources (team_id)
+                WHERE kind = 'team' AND archived_at IS NULL;
+                """
+            )
             # 012 FR-320/322(发现待回报①):graph_sources 现无 metadata 列 → 加 jsonb metadata 存
             # per-source schema_profile_id(领域 schema 模板绑定)。幂等 ADD COLUMN IF NOT EXISTS,
             # 与 graph_documents.metadata 同型;既有行落回 '{}'(未绑 profile → 出厂默认,零回归)。

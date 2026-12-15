@@ -10,6 +10,7 @@ def to_public_source(source: GraphSource) -> dict:
         "kind": source.kind,
         "workspace": source.workspace,
         "owner_user_id": source.owner_user_id,
+        "team_id": source.team_id,
         "created_by": source.created_by,
         "created_at": source.created_at.isoformat(),
         "updated_at": source.updated_at.isoformat(),

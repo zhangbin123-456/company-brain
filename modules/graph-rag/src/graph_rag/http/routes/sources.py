@@ -14,8 +14,9 @@ router = APIRouter(prefix="/graph")
 
 class CreateSourceRequest(BaseModel):
     name: str = Field(min_length=3, max_length=96)
-    kind: str = Field(default="private", pattern="^(private|public)$")
+    kind: str = Field(default="private", pattern="^(private|public|team)$")
     description: str = Field(default="", max_length=1000)
+    team_id: str | None = Field(default=None, max_length=96)
 
 
 class UpdateSourceRequest(BaseModel):
@@ -38,7 +39,7 @@ async def list_sources_route(user: UserContext = Depends(require_internal_user))
 @router.post("/sources", status_code=201)
 async def create_source_route(body: CreateSourceRequest, user: UserContext = Depends(require_internal_user)) -> dict:
     try:
-        source = await create_source(user, body.name, body.kind, body.description)
+        source = await create_source(user, body.name, body.kind, body.description, team_id=body.team_id)
         return {"source": to_public_source(source)}
     except Exception as error:
         raise_http_error(error)

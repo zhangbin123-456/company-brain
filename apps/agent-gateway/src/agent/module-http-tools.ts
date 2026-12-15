@@ -369,46 +369,103 @@ function citationsFromTraditionalSearch(body: unknown): GlobalChatCitation[] {
   });
 }
 
-/** graph_search 结果 → 实体/关系路径证据（关系图谱形态）。 */
+/** graph_search 结果 → 实体/关系路径证据 + 文本片段证据（引用组装，doc_id 锚定）。
+ *  S5 单杠杆（graph 证据锚定）：chunks 转成「文档证据」引用（file_path 随 chunk 返回），
+ *  含「文档编号」的 preamble chunk 前置，保证文档编号进入引用文本可被溯源提取；
+ *  实体/关系的 sourceOriginalName 从 references[].file_path 聚合（替代「知识图谱」占位）。
+ *  跨 source 轮转填充：CAP 被首个 source 独占会丢掉正确答案所在 source 的引用。 */
 function citationsFromGraphSearch(body: unknown): GlobalChatCitation[] {
   const results = isRecord(body) && Array.isArray(body.results) ? body.results : [];
-  const citations: GlobalChatCitation[] = [];
+  type Bucket = {
+    rels: Record<string, unknown>[];
+    ents: Record<string, unknown>[];
+    chks: Record<string, unknown>[];
+    sourceName: string;
+  };
+  const buckets: Bucket[] = [];
   for (const result of results) {
     if (!isRecord(result)) continue;
-    const sourceName = isRecord(result.metadata) && typeof result.metadata.file_path === 'string'
-      ? result.metadata.file_path
-      : '知识图谱';
-    const relationships = Array.isArray(result.relationships) ? result.relationships : [];
-    for (const relationship of relationships) {
-      if (!isRecord(relationship)) continue;
-      const src = String(relationship.src_id ?? relationship.source ?? '');
-      const tgt = String(relationship.tgt_id ?? relationship.target ?? '');
-      const description = String(relationship.description ?? '');
-      citations.push({
-        knowledgeObjectId: String(relationship.id ?? src ?? ''),
-        sourceOriginalName: sourceName,
-        scenarioId: '',
-        scenarioName: '知识图谱',
-        engine: 'GraphRAG' as const,
-        knowledgeType: '关系图谱' as const,
-        excerpt: truncateExcerpt(`${src} → ${tgt}${description ? `：${description}` : ''}`),
+    const refPaths = (Array.isArray(result.references) ? result.references : [])
+      .filter(isRecord)
+      .map((r) => (typeof r.file_path === 'string' ? r.file_path : ''))
+      .filter(Boolean);
+    const sourceName = refPaths.length > 0 ? refPaths.join('、').slice(0, 120) : '知识图谱';
+    const relationships = (Array.isArray(result.relationships) ? result.relationships : [])
+      .filter(isRecord);
+    const entities = (Array.isArray(result.entities) ? result.entities : [])
+      .filter(isRecord);
+    const chunks = (Array.isArray(result.chunks) ? result.chunks : [])
+      .filter(isRecord)
+      .sort((a, b) => {
+        const aHas = typeof a.content === 'string' && a.content.includes('文档编号');
+        const bHas = typeof b.content === 'string' && b.content.includes('文档编号');
+        return aHas === bHas ? 0 : aHas ? -1 : 1;
       });
-    }
-    const entities = Array.isArray(result.entities) ? result.entities : [];
-    for (const entity of entities) {
-      if (!isRecord(entity)) continue;
-      const name = String(entity.entity_name ?? entity.name ?? '');
-      citations.push({
-        knowledgeObjectId: String(entity.id ?? name ?? ''),
-        sourceOriginalName: sourceName,
-        scenarioId: '',
-        scenarioName: '知识图谱',
-        engine: 'GraphRAG' as const,
-        knowledgeType: '关系图谱' as const,
-        excerpt: truncateExcerpt(`${name}：${String(entity.description ?? '')}`.replace(/：$/, '')),
-      });
-    }
+    buckets.push({ rels: relationships, ents: entities, chks: chunks, sourceName });
+  }
+
+  const citations: GlobalChatCitation[] = [];
+  const rel = (b: Bucket) => {
+    const r = b.rels.shift();
+    if (!r) return;
+    const src = String(r.src_id ?? r.source ?? '');
+    const tgt = String(r.tgt_id ?? r.target ?? '');
+    const description = String(r.description ?? '');
+    citations.push({
+      knowledgeObjectId: String(r.id ?? src ?? ''),
+      sourceOriginalName: b.sourceName,
+      scenarioId: '',
+      scenarioName: '知识图谱',
+      engine: 'GraphRAG' as const,
+      knowledgeType: '关系图谱' as const,
+      excerpt: truncateExcerpt(`${src} → ${tgt}${description ? `：${description}` : ''}`),
+    });
+  };
+  const ent = (b: Bucket) => {
+    const e = b.ents.shift();
+    if (!e) return;
+    const name = String(e.entity_name ?? e.name ?? '');
+    citations.push({
+      knowledgeObjectId: String(e.id ?? name ?? ''),
+      sourceOriginalName: b.sourceName,
+      scenarioId: '',
+      scenarioName: '知识图谱',
+      engine: 'GraphRAG' as const,
+      knowledgeType: '关系图谱' as const,
+      excerpt: truncateExcerpt(`${name}：${String(e.description ?? '')}`.replace(/：$/, '')),
+    });
+  };
+  const chk = (b: Bucket) => {
+    const c = b.chks.shift();
+    if (!c) return;
+    citations.push({
+      knowledgeObjectId: String(c.chunk_id ?? c.reference_id ?? ''),
+      sourceOriginalName: typeof c.file_path === 'string' ? c.file_path : b.sourceName,
+      scenarioId: '',
+      scenarioName: '知识图谱',
+      engine: 'GraphRAG' as const,
+      knowledgeType: '文档证据' as const,
+      excerpt: truncateExcerpt(typeof c.content === 'string' ? c.content : ''),
+    });
+  };
+  // 轮转填充：第一轮先保证每个 source 至少 1 条文本片段（doc_id 锚定主力），
+  // 然后 关系 → 文本片段 → 实体 跨 source 均衡，直到 CAP。
+  let made = true;
+  for (const b of buckets) {
+    if (b.chks.length) { chk(b); made = true; }
     if (citations.length >= MODULE_CITATION_CAP) break;
+  }
+  let round = 0;
+  while (citations.length < MODULE_CITATION_CAP && made) {
+    made = false;
+    const pick = (round % 3 === 0) ? 'rel' : (round % 3 === 1) ? 'chk' : 'ent';
+    for (const b of buckets) {
+      if (pick === 'rel' && b.rels.length) { rel(b); made = true; }
+      else if (pick === 'chk' && b.chks.length) { chk(b); made = true; }
+      else if (pick === 'ent' && b.ents.length) { ent(b); made = true; }
+      if (citations.length >= MODULE_CITATION_CAP) break;
+    }
+    round += 1;
   }
   return citations.slice(0, MODULE_CITATION_CAP);
 }

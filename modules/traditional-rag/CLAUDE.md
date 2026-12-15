@@ -104,7 +104,7 @@ Source 分为 `private`、`team` 和 `public`：
 处理规则：
 
 - `docx`、`markdown`、`txt`：解析文本，切分 chunks，调用 embedding，写入 `traditional_chunks`。
-- `csv`、`xlsx`：抽取表结构和行数据，写入 `traditional_tables` 与 `traditional_table_rows`。
+- `csv`、`xlsx`：抽取表结构和行数据，写入 `traditional_tables` 与 `traditional_table_rows`。前导元数据块（文档编号/版本/密级等 ≤2 列 key-value 行）抽取为独立的 2 列「文档信息」表（doc_id/版本可被表格查询检索），数据表首行=表头；xlsx 遍历全部 sheet，纯元数据 sheet（说明页）不产出数据表。CSV 分隔符经 Sniffer 探测，失败或给出非法分隔符（Py3.13 对元数据头文本会抛 ValueError "bad delimiter value"）时回退 excel 方言。
 - `pdf`：调用 MinerU Precise API（或复用同 hash 的 MinerU cache）解析为 Markdown 后，`_index_pdf_markdown` 会切分 chunks、调用 embedding 写入 `traditional_chunks`（`core/documents.py`），并将解析 metadata/cache 记入 document.metadata。**PDF 正文可通过 `/traditional/search` 检索**。
 
 注意：PDF 解析依赖有效的 `MINERU_API_KEY`（该 key 为有时效的 JWT，过期需刷新）与正确的 `MINERU_BASE_URL=https://mineru.net`（代码自行拼接 `/api/v4/...`，base 只填 host，切勿带 `/api/v4` 否则路径重复报 404）。修改 PDF 行为时，要同步更新 API 文档和前端状态提示。
