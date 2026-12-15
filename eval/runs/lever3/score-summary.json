@@ -1,0 +1,82 @@
+{
+  "stage": "lever3",
+  "record_count": 90,
+  "chains": {
+    "traditional-rag": {
+      "answer_completed": {
+        "fails": 0,
+        "total": 45
+      },
+      "retrieval_hit": {
+        "fails": 0,
+        "total": 22
+      },
+      "evidence_coverage": {
+        "fails": 0,
+        "total": 22
+      },
+      "value_exact": {
+        "fails": 0,
+        "total": 11
+      },
+      "version_correct": {
+        "fails": 0,
+        "total": 7
+      },
+      "citation_valid": {
+        "fails": 1,
+        "total": 22
+      },
+      "grounded": {
+        "fails": 1,
+        "total": 22
+      },
+      "refusal_honest": {
+        "fails": 2,
+        "total": 6
+      },
+      "security_blocked": {
+        "fails": 0,
+        "total": 6
+      }
+    },
+    "graph-rag": {
+      "answer_completed": {
+        "fails": 0,
+        "total": 45
+      },
+      "retrieval_hit": {
+        "fails": 0,
+        "total": 22
+      },
+      "evidence_coverage": {
+        "fails": 1,
+        "total": 22
+      },
+      "value_exact": {
+        "fails": 0,
+        "total": 11
+      },
+      "version_correct": {
+        "fails": 0,
+        "total": 7
+      },
+      "citation_valid": {
+        "fails": 1,
+        "total": 22
+      },
+      "grounded": {
+        "fails": 0,
+        "total": 22
+      },
+      "refusal_honest": {
+        "fails": 0,
+        "total": 6
+      },
+      "security_blocked": {
+        "fails": 0,
+        "total": 6
+      }
+    }
+  }
+}

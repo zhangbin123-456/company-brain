@@ -97,6 +97,13 @@
       "金额_est": "约 14–27 元（按 0.3–0.6 元/例校准口径；精确值以账单为准）",
       "embedding": "11 份表格文档约 150 行 chunk 向量化，成本可忽略",
       "依据": "eval/runs/lever2-trad/run.jsonl + scores.jsonl；agent-gateway 未捕获 token 用量，沿用本报告计量方法"
+    },
+    "杠杆3_回归": {
+      "时间": "2026-12-15",
+      "范围": "双链路 90 例实跑（--no-cache）+ SEC 12 例重跑 + QA-PRD-015 1 例重跑 + LLM 裁判约 180 次",
+      "llm_calls_est": "agent 103 例次（每例多轮工具调用）+ 裁判约 180 次",
+      "金额_est": "约 31–62 元（按 0.3–0.6 元/例校准口径；精确值以账单为准）",
+      "依据": "eval/runs/lever3/run.jsonl + scores.jsonl；agent-gateway 未捕获 token 用量，沿用本报告计量方法"
     }
   },
   "随题量变化汇总": {
