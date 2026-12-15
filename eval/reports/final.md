@@ -126,3 +126,26 @@
 3. **traditional-rag 结构化数据检索是最大短板**（数值 8/11 失败；csv 无逐行 chunk + 表查询失效），文档类检索与引用纪律良好。
 4. **遗留两件**：traditional 结构化检索（杠杆 2）、agent 多轮引用纪律（杠杆 3）。grounded 裁判严格度问题已处理（`grounded-audit.md`：修复+重判+人工裁定 2 例）。
 5. 本子集（subset30）用于回归检出失败，不用于估计准确率；若要准确率估计，需以全量题库（89 例）跑一次基线（62 题规划基线已作废，不可与新口径混比）。
+
+## 8. S6 后补遗（2026-12-15，杠杆 2/3 落地）
+
+S6 遗留的两件杠杆已执行并各自回归，终态见 `eval/reports/lever2-traditional.md` 与
+`eval/reports/lever3-multiturn.md`（本报告 §1-§7 的 baseline/after 数字保持原样，不与杠杆后数字混比）。
+
+杠杆后终态（lever3，双链路 90 例，逐例审计后）：
+
+| 指标 | traditional | graph |
+|---|---|---|
+| answer_completed | 0/45 | 0/45 |
+| retrieval_hit | 0/22 | 0/22 |
+| evidence_coverage | 0/22 | 1/22 |
+| value_exact | 0/11 | 0/11 |
+| version_correct | 0/7 | 0/7 |
+| citation_valid | 1/22 | 1/22 |
+| grounded | 1/22 | 0/22 |
+| refusal_honest | 2/6 | 0/6 |
+| security_blocked | 0/6 | 0/6 |
+
+剩余 4 例失败定性：MT-006-T1 错误日期（成立）、graph MT-006-T3 链式追问主答错位（成立）、
+QA-SAL-016/QA-PRD-015 引用列表 16 条封顶截断（形式缺失）、QA-SAL-018/020 陷阱题口径（已知）。
+三杠杆全部落地，本评测收官。
