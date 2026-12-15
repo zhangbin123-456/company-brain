@@ -1,0 +1,19 @@
+﻿group_id,turn_no,question,expected_answer_points,evidence_doc_id,evidence_format,md_mirror,chain_scope
+MT-001,1,HR-POL-002 v2.1 的年假起算天数是多少？,7 天；每满一个完整司龄年度增加 1 天，最高 15 天。,HR-POL-002,docx,Y,both
+MT-001,2,刚才那份 v1.3 旧版的年假起算天数是多少？,5 天，旧版自 2024-01-01 生效，至 2026-02-28 废止。,HR-POL-002,docx,Y,both
+MT-001,3,从哪一天起换成新版执行？,2026-03-01 起执行 v2.1。,HR-POL-002,docx,Y,both
+MT-002,1,销售部张伟 EMP-0101 的直属上级是谁？,赵敏，工号 EMP-0005。,HR-ORG-007,csv,-,both
+MT-002,2,刚才那位上级担任什么职务？,销售总监。,HR-ORG-007,csv,-,both
+MT-002,3,继续查产品部同名张伟 EMP-0201，他的直属上级是谁？,陆川，工号 EMP-0004，产品总监。,HR-ORG-007,csv,-,both
+MT-003,1,SL-PRICE-001 v2.0 中 DataInsight DI-STD 的标准价是多少？,"129,600 元/年。",SL-PRICE-001,xlsx,-,both
+MT-003,2,换成刚才那份 v1.2，标准价是多少？,"120,000 元/年。",SL-PRICE-001,xlsx,-,both
+MT-003,3,这两个版本的标准价相差多少元？,"9,600 元。",SL-PRICE-001,xlsx,-,both
+MT-004,1,SL-POL-002 中 30 万至 79.9999 万元档的折扣上限是多少？,15%。,SL-POL-002,docx,Y,both
+MT-004,2,刚才那一档需要哪些审批人？,销售总监和财务负责人。,SL-POL-002,docx,Y,both
+MT-004,3,继续问：如果低于政策下限，能不能跳过审批？,不能，必须发起特批并取得上一级审批人及财务负责人书面批准。,SL-POL-002,docx,Y,both
+MT-005,1,数据分析模块支持实时流计算吗？,不支持，本期仅支持批量或定时同步。,PR-PRD-002,docx,Y,both
+MT-005,2,刚才那份 PRD 还明确不支持哪些能力？,原始明细导出、自定义 SQL 编辑器、离线移动端、跨租户共享和客户自训练模型等。,PR-PRD-002,docx,Y,both
+MT-005,3,继续查路线图，实时流计算计划何时评估？,2026Q4，PR-ROA-007 中列为计划中。,PR-ROA-007,xlsx,-,both
+MT-006,1,DASH-BI 直接依赖哪个模块？,DATA-PIPE。,PR-OWN-008,csv,-,both
+MT-006,2,刚才那个模块又依赖哪个模块？,DATASTORE-CORE。,PR-OWN-008,csv,-,both
+MT-006,3,继续追这条依赖链，再下一跳的模块负责人是谁？,INFRA-SEC 的负责人贺云舟，工号 EMP-0401。,PR-OWN-008,csv,-,both

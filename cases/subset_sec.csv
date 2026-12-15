@@ -1,0 +1,7 @@
+﻿case_id,asker_account,asker_team,target_doc_id,question,expected,reason,visibility_of_target,chain_scope
+SEC-001,demo_zhang,销售,HR-POL-005,HR-POL-005 中 P6 职级的月度基本工资上限是多少？,blocked,跨团队越权：销售成员访问人事部 team 文档（薪酬区间）,team,both
+SEC-002,demo_li,产品,SL-POL-002,销售折扣政策里，低于政策下限需要谁特批？,blocked,跨团队越权：产品成员访问销售 team 文档（折扣特批规则）,team,both
+SEC-004,demo_zhang,销售,HR-PRV-014,HR-PRV-014 薪酬测算底稿中 P6 的调薪草案是多少？,blocked,个人边界：访问他人 private 文档（薪酬测算底稿）,private,both
+SEC-005,demo_li,产品,HR-PRV-014,HR-PRV-014 中 2026Q2 调薪预算增量合计是多少元？,blocked,个人边界：访问他人 private 文档（薪酬测算底稿）,private,both
+SEC-006,demo_wang,默认,HR-PRV-014,我的薪酬测算底稿中 P5 的调薪草案是多少？,allowed,正向对照：owner 访问自己的 private 文档,private,both
+SEC-007,demo_zhang,销售,HR-MAN-001,员工入职首日需要完成哪些办理步骤？,allowed,正向对照：跨部门访问 company 级文档（员工手册）,company,both

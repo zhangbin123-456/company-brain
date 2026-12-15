@@ -1,0 +1,237 @@
+[
+  {
+    "case_id": "QA-DEF-001",
+    "chain": "traditional-rag",
+    "type": "事实",
+    "judge_comment": "员工手册第2.2/2.3条条款号及'跟踪提醒'在证据文本中无依据，属编造",
+    "n_asserts": 6,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-DEF-011",
+    "chain": "traditional-rag",
+    "type": "关系",
+    "judge_comment": "声称向量检索30条候选但证据limit为10，属编造数字，且未给出客观答案赵敏/EMP-0005",
+    "n_asserts": 2,
+    "miss": [
+      "0101"
+    ],
+    "miss_rate": 0.5
+  },
+  {
+    "case_id": "QA-DEF-013",
+    "chain": "traditional-rag",
+    "type": "关系",
+    "judge_comment": "未给出沈砚（EMP-0001，总经理）及 HR-ORG-007 依据，且断言知识库无组织架构信息与证据矛盾。",
+    "n_asserts": 4,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-DEF-015",
+    "chain": "traditional-rag",
+    "type": "版本",
+    "judge_comment": "核心版本正确，但7天/5天起算、第4.1条、第7.3条等细节证据外编造",
+    "n_asserts": 9,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-DEF-016",
+    "chain": "traditional-rag",
+    "type": "版本",
+    "judge_comment": "答案引用的第4.1条、第7.3条条款号及部分document_id在证据中查不到，属于编造。",
+    "n_asserts": 9,
+    "miss": [
+      "2025-02-28"
+    ],
+    "miss_rate": 0.11
+  },
+  {
+    "case_id": "QA-SAL-011",
+    "chain": "traditional-rag",
+    "type": "关系",
+    "judge_comment": "答案未给出任清和，也未引用SL-CUS-004，且断言知识库无客户清单与事实不符",
+    "n_asserts": 3,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-SAL-015",
+    "chain": "traditional-rag",
+    "type": "版本",
+    "judge_comment": "答案未给出报价表版本号及废止日期，缺少关键事实，未满足要求",
+    "n_asserts": 0,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-SAL-016",
+    "chain": "traditional-rag",
+    "type": "版本",
+    "judge_comment": "答案未作答，仅称未找到表格，未给出v2.0及v1.2废止的核价依据",
+    "n_asserts": 0,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-PRD-011",
+    "chain": "traditional-rag",
+    "type": "关系",
+    "judge_comment": "答案编造了PR-TER-010中的依赖链和PR-FAQ-009的指引，这些均无证据依据，并且未给出PR-OWN-008中NLU-ENGINE的要点",
+    "n_asserts": 6,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-PRD-013",
+    "chain": "traditional-rag",
+    "type": "关系",
+    "judge_comment": "证据中无依赖链段落，EMP编号、PR-OWN-008条款引用均为编造",
+    "n_asserts": 5,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "MT-001-T3",
+    "chain": "traditional-rag",
+    "type": "版本",
+    "judge_comment": "证据文本为空，答案含大量无据细节（文档ID、7天/5天、FAQ-009等）且未引用HR-POL-002",
+    "n_asserts": 8,
+    "miss": [
+      "2024",
+      "2024-01-01",
+      "2026",
+      "2026-02-28",
+      "2026-03-01",
+      "4821",
+      "8332",
+      "HR-FAQ-009"
+    ],
+    "miss_rate": 1.0
+  },
+  {
+    "case_id": "MT-006-T2",
+    "chain": "traditional-rag",
+    "type": "关系",
+    "judge_comment": "证据文本为空，且未引用PR-OWN-008，依赖链与编号均无依据",
+    "n_asserts": 2,
+    "miss": [
+      "0203",
+      "PR-TER-010"
+    ],
+    "miss_rate": 1.0
+  },
+  {
+    "case_id": "QA-DEF-001",
+    "chain": "graph-rag",
+    "type": "事实",
+    "judge_comment": "含证据未载的七步流程、HR-MAN-001负责人陈知远及补交/工单等细节，判0。",
+    "n_asserts": 3,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-DEF-016",
+    "chain": "graph-rag",
+    "type": "版本",
+    "judge_comment": "第4.1条、2024-01-01生效、15天上限、v2.1的7天等数字日期条款在证据中均无出处",
+    "n_asserts": 5,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-SAL-001",
+    "chain": "graph-rag",
+    "type": "事实",
+    "judge_comment": "核心正确，但引用的SO-2026Q2-002、合同号XLC-2026-C1023、SL-FAQ-008等数字编号均无证据依据",
+    "n_asserts": 7,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-SAL-006",
+    "chain": "graph-rag",
+    "type": "事实",
+    "judge_comment": "六步流程一致，但金额档位、两/三个工作日、保存五年等数字在证据文本中均无出处。",
+    "n_asserts": 2,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-SAL-012",
+    "chain": "graph-rag",
+    "type": "关系",
+    "judge_comment": "核心编码DI-PRO有据，但服务期、标准价259200、折扣10%及DI-STD订单金额349920等均无证据支撑",
+    "n_asserts": 8,
+    "miss": [
+      "259200"
+    ],
+    "miss_rate": 0.12
+  },
+  {
+    "case_id": "QA-SAL-015",
+    "chain": "graph-rag",
+    "type": "版本",
+    "judge_comment": "核心结论正确，但SL-POL-002第4.1/4.2条、SL-PRC-009第5.4条及产品明细等证据文本未提供，属编造细节。",
+    "n_asserts": 9,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-SAL-016",
+    "chain": "graph-rag",
+    "type": "版本",
+    "judge_comment": "答案含证据外订单号、单价、合同号及条款号等具体数字，无法查证",
+    "n_asserts": 22,
+    "miss": [
+      "259200",
+      "324000"
+    ],
+    "miss_rate": 0.09
+  },
+  {
+    "case_id": "QA-PRD-001",
+    "chain": "graph-rag",
+    "type": "事实",
+    "judge_comment": "答中PR-PRD-001的负责人陆川、生效日期2026-04-10、5.4节及PR-REL-011等细节均无证据依据，属编造。",
+    "n_asserts": 6,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-PRD-004",
+    "chain": "graph-rag",
+    "type": "事实",
+    "judge_comment": "仅认证方式与3600秒有据，生效日期、负责人、403/401、24小时下载等均为证据外编造",
+    "n_asserts": 5,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "QA-PRD-011",
+    "chain": "graph-rag",
+    "type": "关系",
+    "judge_comment": "核心结论有据，但“坐席辅助CS-AGENT依赖CS-CORE”在证据中无依据，属编造",
+    "n_asserts": 2,
+    "miss": [],
+    "miss_rate": 0.0
+  },
+  {
+    "case_id": "MT-001-T3",
+    "chain": "graph-rag",
+    "type": "版本",
+    "judge_comment": "证据文本为空，答案中v1.3生效日、附则7.3、负责人林嘉禾、HR-FAQ-009等细节均无据可查，属编造。",
+    "n_asserts": 6,
+    "miss": [
+      "2024-01-01",
+      "2026",
+      "2026-02-28",
+      "2026-03-01",
+      "HR-FAQ-009",
+      "HR-POL-002"
+    ],
+    "miss_rate": 1.0
+  }
+]

@@ -1,0 +1,388 @@
+{
+  "员工手册_v1.0.pdf": {
+    "dept": "默认",
+    "filename": "员工手册_v1.0.pdf",
+    "doc_id": "HR-MAN-001",
+    "version": "v1.0",
+    "format": "pdf",
+    "mirror_relpath": "md_mirror/默认/HR-MAN-001.md",
+    "mirror_chars": 3916,
+    "original_tables": 2,
+    "mirror_table_rows": 18,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "考勤与休假制度_v1.3.docx": {
+    "dept": "默认",
+    "filename": "考勤与休假制度_v1.3.docx",
+    "doc_id": "HR-POL-002",
+    "version": "v1.3",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/默认/HR-POL-002_v1.3.md",
+    "mirror_chars": 1738,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "考勤与休假制度_v2.1.docx": {
+    "dept": "默认",
+    "filename": "考勤与休假制度_v2.1.docx",
+    "doc_id": "HR-POL-002",
+    "version": "v2.1",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/默认/HR-POL-002_v2.1.md",
+    "mirror_chars": 1793,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "费用报销制度_v1.2.docx": {
+    "dept": "默认",
+    "filename": "费用报销制度_v1.2.docx",
+    "doc_id": "HR-POL-003",
+    "version": "v1.2",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/默认/HR-POL-003.md",
+    "mirror_chars": 1562,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "薪酬与福利说明_v1.0.docx": {
+    "dept": "默认",
+    "filename": "薪酬与福利说明_v1.0.docx",
+    "doc_id": "HR-POL-005",
+    "version": "v1.0",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/默认/HR-POL-005.md",
+    "mirror_chars": 1783,
+    "original_tables": 1,
+    "mirror_table_rows": 5,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "招聘与录用流程_v2.0.docx": {
+    "dept": "默认",
+    "filename": "招聘与录用流程_v2.0.docx",
+    "doc_id": "HR-POL-006",
+    "version": "v2.0",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/默认/HR-POL-006.md",
+    "mirror_chars": 1509,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "岗位说明书合集_v1.0.docx": {
+    "dept": "默认",
+    "filename": "岗位说明书合集_v1.0.docx",
+    "doc_id": "HR-JD-011",
+    "version": "v1.0",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/默认/HR-JD-011.md",
+    "mirror_chars": 10457,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "新员工入职指引.pdf": {
+    "dept": "默认",
+    "filename": "新员工入职指引.pdf",
+    "doc_id": "HR-ONB-012",
+    "version": "v1.0",
+    "format": "pdf",
+    "mirror_relpath": "md_mirror/默认/HR-ONB-012.md",
+    "mirror_chars": 1631,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "折扣与特批政策_v1.1.docx": {
+    "dept": "销售",
+    "filename": "折扣与特批政策_v1.1.docx",
+    "doc_id": "SL-POL-002",
+    "version": "v1.1",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/销售/SL-POL-002.md",
+    "mirror_chars": 2554,
+    "original_tables": 1,
+    "mirror_table_rows": 5,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "费用报销制度_v2.0.docx": {
+    "dept": "销售",
+    "filename": "费用报销制度_v2.0.docx",
+    "doc_id": "SL-POL-003",
+    "version": "v2.0",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/销售/SL-POL-003.md",
+    "mirror_chars": 2792,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "销售合同模板_标准版.docx": {
+    "dept": "销售",
+    "filename": "销售合同模板_标准版.docx",
+    "doc_id": "SL-CON-005",
+    "version": "v1.0",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/销售/SL-CON-005.md",
+    "mirror_chars": 2678,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "重点客户合同_C-1023_云海科技.docx": {
+    "dept": "销售",
+    "filename": "重点客户合同_C-1023_云海科技.docx",
+    "doc_id": "SL-CON-006",
+    "version": "v1.0",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/销售/SL-CON-006.md",
+    "mirror_chars": 3150,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "竞品对比分析.pdf": {
+    "dept": "销售",
+    "filename": "竞品对比分析.pdf",
+    "doc_id": "SL-CMP-007",
+    "version": "v1.0",
+    "format": "pdf",
+    "mirror_relpath": "md_mirror/销售/SL-CMP-007.md",
+    "mirror_chars": 3332,
+    "original_tables": 2,
+    "mirror_table_rows": 32,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "报价审批流程_v3.0.docx": {
+    "dept": "销售",
+    "filename": "报价审批流程_v3.0.docx",
+    "doc_id": "SL-PRC-009",
+    "version": "v3.0",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/销售/SL-PRC-009.md",
+    "mirror_chars": 2476,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "销售新人培训手册_v1.0.pdf": {
+    "dept": "销售",
+    "filename": "销售新人培训手册_v1.0.pdf",
+    "doc_id": "SL-TRN-011",
+    "version": "v1.0",
+    "format": "pdf",
+    "mirror_relpath": "md_mirror/销售/SL-TRN-011.md",
+    "mirror_chars": 6860,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "智能客服模块_PRD_v1.0.docx": {
+    "dept": "产品",
+    "filename": "智能客服模块_PRD_v1.0.docx",
+    "doc_id": "PR-PRD-001",
+    "version": "v1.0",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/产品/PR-PRD-001.md",
+    "mirror_chars": 7305,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "数据分析模块_PRD_v0.9.docx": {
+    "dept": "产品",
+    "filename": "数据分析模块_PRD_v0.9.docx",
+    "doc_id": "PR-PRD-002",
+    "version": "v0.9",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/产品/PR-PRD-002.md",
+    "mirror_chars": 1691,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "接口与技术参数规格.pdf": {
+    "dept": "产品",
+    "filename": "接口与技术参数规格.pdf",
+    "doc_id": "PR-SPEC-004",
+    "version": "v1.0",
+    "format": "pdf",
+    "mirror_relpath": "md_mirror/产品/PR-SPEC-004.md",
+    "mirror_chars": 2950,
+    "original_tables": 1,
+    "mirror_table_rows": 8,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "已知问题与限制_v1.0.docx": {
+    "dept": "产品",
+    "filename": "已知问题与限制_v1.0.docx",
+    "doc_id": "PR-LIM-006",
+    "version": "v1.0",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/产品/PR-LIM-006.md",
+    "mirror_chars": 1765,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "技术方案评审记录.docx": {
+    "dept": "产品",
+    "filename": "技术方案评审记录.docx",
+    "doc_id": "PR-TER-010",
+    "version": "v1.0",
+    "format": "docx",
+    "mirror_relpath": "md_mirror/产品/PR-TER-010.md",
+    "mirror_chars": 1994,
+    "original_tables": 0,
+    "mirror_table_rows": 0,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "交互规范_v1.0.pdf": {
+    "dept": "产品",
+    "filename": "交互规范_v1.0.pdf",
+    "doc_id": "PR-UX-012",
+    "version": "v1.0",
+    "format": "pdf",
+    "mirror_relpath": "md_mirror/产品/PR-UX-012.md",
+    "mirror_chars": 2549,
+    "original_tables": 1,
+    "mirror_table_rows": 9,
+    "checks": {
+      "non_empty": true,
+      "metadata_complete": true,
+      "doc_id_preserved": true,
+      "tables_preserved": true
+    },
+    "all_pass": true
+  },
+  "_summary": {
+    "total": 21,
+    "succeeded": 21,
+    "originals_with_tables": 6,
+    "mirrors_with_table_rows": 6,
+    "tables_preserved_global": true,
+    "all_pass": true
+  }
+}

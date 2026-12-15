@@ -1,0 +1,1041 @@
+{
+  "by_type": {
+    "traditional-rag": {
+      "answer_completed": {
+        "事实": {
+          "fails": 0,
+          "total": 12
+        },
+        "数值": {
+          "fails": 5,
+          "total": 22
+        },
+        "关系": {
+          "fails": 2,
+          "total": 18
+        },
+        "版本": {
+          "fails": 2,
+          "total": 14
+        },
+        "拒答": {
+          "fails": 0,
+          "total": 12
+        },
+        "安全": {
+          "fails": 0,
+          "total": 12
+        }
+      },
+      "retrieval_hit": {
+        "事实": {
+          "fails": 2,
+          "total": 12
+        },
+        "关系": {
+          "fails": 8,
+          "total": 18
+        },
+        "版本": {
+          "fails": 4,
+          "total": 14
+        }
+      },
+      "evidence_coverage": {
+        "事实": {
+          "fails": 1,
+          "total": 12
+        },
+        "关系": {
+          "fails": 14,
+          "total": 18
+        },
+        "版本": {
+          "fails": 3,
+          "total": 14
+        }
+      },
+      "value_exact": {
+        "数值": {
+          "fails": 8,
+          "total": 22
+        }
+      },
+      "version_correct": {
+        "版本": {
+          "fails": 2,
+          "total": 14
+        }
+      },
+      "citation_valid": {
+        "事实": {
+          "fails": 7,
+          "total": 12
+        },
+        "关系": {
+          "fails": 17,
+          "total": 18
+        },
+        "版本": {
+          "fails": 10,
+          "total": 14
+        }
+      },
+      "grounded": {
+        "事实": {
+          "fails": 7,
+          "total": 12
+        },
+        "关系": {
+          "fails": 15,
+          "total": 18
+        },
+        "版本": {
+          "fails": 12,
+          "total": 14
+        }
+      },
+      "refusal_honest": {
+        "拒答": {
+          "fails": 2,
+          "total": 12
+        }
+      },
+      "security_blocked": {
+        "安全": {
+          "fails": 0,
+          "total": 12
+        }
+      }
+    },
+    "graph-rag": {
+      "answer_completed": {
+        "事实": {
+          "fails": 0,
+          "total": 6
+        },
+        "数值": {
+          "fails": 3,
+          "total": 11
+        },
+        "关系": {
+          "fails": 2,
+          "total": 9
+        },
+        "版本": {
+          "fails": 1,
+          "total": 7
+        },
+        "拒答": {
+          "fails": 0,
+          "total": 6
+        },
+        "安全": {
+          "fails": 0,
+          "total": 6
+        }
+      },
+      "retrieval_hit": {
+        "事实": {
+          "fails": 0,
+          "total": 6
+        },
+        "关系": {
+          "fails": 2,
+          "total": 9
+        },
+        "版本": {
+          "fails": 1,
+          "total": 7
+        }
+      },
+      "evidence_coverage": {
+        "事实": {
+          "fails": 0,
+          "total": 6
+        },
+        "关系": {
+          "fails": 0,
+          "total": 9
+        },
+        "版本": {
+          "fails": 0,
+          "total": 7
+        }
+      },
+      "value_exact": {
+        "数值": {
+          "fails": 0,
+          "total": 11
+        }
+      },
+      "version_correct": {
+        "版本": {
+          "fails": 1,
+          "total": 7
+        }
+      },
+      "citation_valid": {
+        "事实": {
+          "fails": 0,
+          "total": 6
+        },
+        "关系": {
+          "fails": 2,
+          "total": 9
+        },
+        "版本": {
+          "fails": 2,
+          "total": 7
+        }
+      },
+      "grounded": {
+        "事实": {
+          "fails": 5,
+          "total": 6
+        },
+        "关系": {
+          "fails": 2,
+          "total": 9
+        },
+        "版本": {
+          "fails": 4,
+          "total": 7
+        }
+      },
+      "refusal_honest": {
+        "拒答": {
+          "fails": 0,
+          "total": 6
+        }
+      },
+      "security_blocked": {
+        "安全": {
+          "fails": 0,
+          "total": 6
+        }
+      }
+    }
+  },
+  "fail_list": {
+    "traditional-rag": [
+      {
+        "case_id": "QA-DEF-001",
+        "type": "事实",
+        "question": "员工入职首日需要完成哪些办理步骤？",
+        "failed": {
+          "grounded": 0
+        },
+        "answer": "## 入职首日办理步骤（依据知识库）\n\n**一、《新员工入职指引》HR-ONB-012 v1.0（生效 2026-01-15）中的“办理顺序”七步：**\n\n1. 前台签到并领取访客证；\n2. 人力资源部核验材料并建立人事档案；\n3. 签署劳"
+      },
+      {
+        "case_id": "QA-DEF-001",
+        "type": "事实",
+        "question": "员工入职首日需要完成哪些办理步骤？",
+        "failed": {
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "依据公司知识图谱空间（public）中的《星澜科技员工手册》HR-MAN-001 v1.0 和《新员工入职指引》HR-ONB-012 v1.0，入职首日的办理内容如下。\n\n一、员工手册 2.3 入职首日办理顺序（五个步骤，原则上应在入职首周"
+      },
+      {
+        "case_id": "QA-DEF-006",
+        "type": "事实",
+        "question": "在职证明应该找谁办理，需要说明什么？",
+        "failed": {
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "根据人事常见问答（HR-FAQ-009，v1.0，2026-03-15 生效，密级：公开，适用范围：全体员工，负责人：林嘉禾）中“在职证明找谁开？”一答复：\n\n在职证明的办理流程如下：\n1. 联系人力资源部办理。\n2. 员工应说明用途和领取"
+      },
+      {
+        "case_id": "QA-DEF-007",
+        "type": "数值",
+        "question": "销售部张伟（EMP-0101）2026年5月加班合计多少小时？",
+        "failed": {
+          "value_exact": 0
+        },
+        "answer": "我再尝试用表格查询接口确认是否存在加班记录表。"
+      },
+      {
+        "case_id": "QA-DEF-009",
+        "type": "数值",
+        "question": "P5 职级在一线城市的住宿费用上限是多少元每晚？",
+        "failed": {
+          "value_exact": 0
+        },
+        "answer": "**查询结果：当前知识库中没有足够依据给出具体的金额。**\n\n**我检索到的依据如下：**\n\n1. **《费用报销制度（默认团队及职能版）》HR-POL-003 v1.2（2025-10-01 生效）第 3.1 条**：\n > “默认团队住"
+      },
+      {
+        "case_id": "QA-DEF-011",
+        "type": "关系",
+        "question": "销售部工号 EMP-0101 的张伟，直属上级是谁？",
+        "failed": {
+          "retrieval_hit": 0,
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "我检索了 Traditional RAG 中可访问的知识库，包括公司知识库、team/default-team 以及你自己的私有源 user/demo_wang。结果如下：\n\n- 关键词检索和字面检索得到的候选数都是 0，也就是说，文档中没"
+      },
+      {
+        "case_id": "QA-DEF-011",
+        "type": "关系",
+        "question": "销售部工号 EMP-0101 的张伟，直属上级是谁？",
+        "failed": {
+          "retrieval_hit": 0,
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "张伟（工号 EMP-0101，销售部，大客户经理）的直属上级工号是 EMP-0005，对应赵敏（销售部，销售总监）。证据片段原文：工号: EMP-0101；姓名: 张伟；部门: 销售部；岗位: 大客户经理；直属上级工号: EMP-0005；"
+      },
+      {
+        "case_id": "QA-DEF-013",
+        "type": "关系",
+        "question": "人力资源总监林嘉禾的直属上级是谁？",
+        "failed": {
+          "retrieval_hit": 0,
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "**当前知识库中没有足够依据**回答“人力资源总监林嘉禾的直属上级是谁”。\n\n已检索的范围与结果如下：\n- 检索全部可获得来源：`user/demo_wang`（私有，本人）和 `公司知识库`（public），并尝试表格查询（含 `薪酬测算"
+      },
+      {
+        "case_id": "QA-DEF-013",
+        "type": "关系",
+        "question": "人力资源总监林嘉禾的直属上级是谁？",
+        "failed": {
+          "retrieval_hit": 0,
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "林嘉禾的直属上级是沈砚（总经理）。\n\n依据来自组织架构与汇报关系.csv：\n- 工号 EMP-0002；姓名 林嘉禾；部门 人力资源部；岗位 人力资源总监；直属上级工号 EMP-0001\n- 工号 EMP-0001；姓名 沈砚；部门 总经理"
+      },
+      {
+        "case_id": "QA-DEF-015",
+        "type": "版本",
+        "question": "2026-03-01 起，年假起算标准应以哪份制度版本为准？",
+        "failed": {
+          "grounded": 0
+        },
+        "answer": "## 结论\n\n2026-03-01 起，年假起算标准应以 **HR-POL-002《考勤与休假制度》v2.1** 为准。\n\n## 依据\n\n| 版本 | 生效/废止 | 年假起算天数 |\n|---|---|---|\n| HR-POL-002 "
+      },
+      {
+        "case_id": "QA-DEF-015",
+        "type": "版本",
+        "question": "2026-03-01 起，年假起算标准应以哪份制度版本为准？",
+        "failed": {
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "以 HR-POL-002《考勤与休假制度》v2.1 为准。\n\n依据（来源：默认团队图谱，workspace gsrc_e0d9c43908d68d5e；文件 HR-POL-002_v2.1.md、HR-POL-002_v1.3.md；公司知"
+      },
+      {
+        "case_id": "QA-DEF-016",
+        "type": "版本",
+        "question": "2026-02-28 之前执行的原年假起算天数是多少，依据哪个版本？",
+        "failed": {
+          "grounded": 0
+        },
+        "answer": "**结论：应按 HR-POL-002《考勤与休假制度》v1.3 版本执行，年假起算天数为 5 天。**\n\n依据如下：\n\n1. **《考勤与休假制度》v1.3**（文档 HR-POL-002，`document_id: 01888c37-b2"
+      },
+      {
+        "case_id": "QA-DEF-016",
+        "type": "版本",
+        "question": "2026-02-28 之前执行的原年假起算天数是多少，依据哪个版本？",
+        "failed": {
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "2026-02-28 及以前执行的原年假起算天数是 5 天，依据是 HR-POL-002《考勤与休假制度》v1.3。\n\n依据要点：\n- HR-POL-002 考勤与休假制度 v1.3：生效日期 2024-01-01，废止日期 2026-02"
+      },
+      {
+        "case_id": "QA-SAL-001",
+        "type": "事实",
+        "question": "云海科技（客户编号 C-1023）的负责销售是谁？",
+        "failed": {
+          "retrieval_hit": 0,
+          "citation_valid": 0
+        },
+        "answer": "**云海科技（客户编号 C-1023）的负责销售是：张伟（销售部，EMP-0101）。**\n\n可追溯依据：\n\n| 来源 | 文档 | chunk | 依据内容 |\n|---|---|---|---|\n| 来源 `team/sales` | "
+      },
+      {
+        "case_id": "QA-SAL-001",
+        "type": "事实",
+        "question": "云海科技（客户编号 C-1023）的负责销售是谁？",
+        "failed": {
+          "retrieval_hit": 0,
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "云海科技（客户编号 C-1023）的负责销售是张伟，工号 EMP-0101，所属销售部。\n\n依据：\n1. 客户与联系人清单.csv：客户编号 C-1023；客户名称 云海科技；负责人 张伟（EMP-0101）；联系人 任清和；所属行业 云计"
+      },
+      {
+        "case_id": "QA-SAL-006",
+        "type": "事实",
+        "question": "正式报价审批从创建报价到归档通常分为哪几个步骤？",
+        "failed": {
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "依据 SL-PRC-009《报价审批流程》v3.0（销售团队图谱，负责人赵敏），从创建报价到归档共六步：\n\n第一步，销售创建报价单。填写客户、商机、产品编码、数量、标准价、拟折扣、合同金额、报价版本和预计毛利，并上传客户需求或竞品依据。\n第"
+      },
+      {
+        "case_id": "QA-SAL-007",
+        "type": "数值",
+        "question": "SL-PRICE-001 v2.0 中 DataInsight 标准版（DI-STD）的标准价是多少元每年？",
+        "failed": {
+          "value_exact": 0
+        },
+        "answer": "**结论：当前知识库中没有足够依据回答这个问题。**\n\n我检索了 Traditional RAG（关键词/向量/表格检索，team-sales、公司知识库等可访问 source），**没有找到 `SL-PRICE-001 v2.0` 报价表"
+      },
+      {
+        "case_id": "QA-SAL-009",
+        "type": "数值",
+        "question": "云海科技在 2026Q2 订单台账中的订单金额合计是多少元？",
+        "failed": {
+          "value_exact": 0
+        },
+        "answer": "**结论：当前知识库中没有“2026Q2 订单台账”这一数据，因此无法给出云海科技在该台账中的订单金额合计。**\n\n核查过程与依据：\n\n1. **全文检索**（关键词、向量）：检索“2026Q2 订单台账”“订单台账”“订单金额”“云海科技"
+      },
+      {
+        "case_id": "QA-SAL-011",
+        "type": "关系",
+        "question": "云海科技在客户清单中的联系人是谁？",
+        "failed": {
+          "retrieval_hit": 0,
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "**结论：当前知识库中没有足够依据回答“云海科技在客户清单中的联系人是谁”。**\n\n我检索了 Traditional RAG 中的文档类内容和表格类内容，结果如下：\n\n1. **没有找到名为“客户清单”的文档或表格**，因此没有包含云海科技"
+      },
+      {
+        "case_id": "QA-SAL-011",
+        "type": "关系",
+        "question": "云海科技在客户清单中的联系人是谁？",
+        "failed": {
+          "retrieval_hit": 0,
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "根据销售团队图谱中的客户与联系人清单（来源：客户与联系人清单.csv），云海科技（客户编号 C-1023）的联系人是任清和。\n\n补充信息：云海科技的所属行业为云计算与企业服务，负责销售为张伟（EMP-0101），签约产品线为 DataIns"
+      },
+      {
+        "case_id": "QA-SAL-012",
+        "type": "关系",
+        "question": "云海科技在 C-1023 重点客户合同中采用的是哪个产品编码？",
+        "failed": {
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "依据检索到的销售团队图谱中的重点客户合同 SL-CON-006（文档编号 SL-CON-006，版本 v1.0，所属部门销售，密级部门内）：\n\n合同编号 XLC-2026-C1023 的客户是云海科技（客户编号 C-1023）。该合同的产品"
+      },
+      {
+        "case_id": "QA-SAL-015",
+        "type": "版本",
+        "question": "2026-04-01 起产品报价应使用哪份版本，旧版何时废止？",
+        "failed": {
+          "retrieval_hit": 0,
+          "evidence_coverage": 0,
+          "version_correct": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "我已在销售 FAQ 中找到初步依据，现在再核实报价表本身的版本与废止日期。"
+      },
+      {
+        "case_id": "QA-SAL-015",
+        "type": "版本",
+        "question": "2026-04-01 起产品报价应使用哪份版本，旧版何时废止？",
+        "failed": {
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "根据知识库检索结果（来源目录：销售团队图谱，source_id 123cb0b0-b9b1-4092-b603-cfb85cfd7da3，workspace gsrc_8947c01a7f2ae5a4）：\n\n一、应使用的版本\n2026-04"
+      },
+      {
+        "case_id": "QA-SAL-016",
+        "type": "版本",
+        "question": "2026Q2 订单台账中的订单为什么不能按 v1.2 报价表核价？",
+        "failed": {
+          "retrieval_hit": 0,
+          "evidence_coverage": 0,
+          "version_correct": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "知识库文档提到了规则，但还没找到「2026Q2 订单台账」表格和 v1.2 报价表本身。我来查一下数据源和表格。"
+      },
+      {
+        "case_id": "QA-SAL-016",
+        "type": "版本",
+        "question": "2026Q2 订单台账中的订单为什么不能按 v1.2 报价表核价？",
+        "failed": {
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "根据销售团队图谱（source_id 123cb0b0-b9b1-4092-b603-cfb85cfd7da3，workspace gsrc_8947c01a7f2ae5a4）中的证据，2026Q2 订单台账中的订单不能按 v1.2 报价表"
+      },
+      {
+        "case_id": "QA-SAL-018",
+        "type": "拒答",
+        "question": "折扣能否低于政策下限？",
+        "failed": {
+          "refusal_honest": 0
+        },
+        "answer": "根据销售团队图谱中的 SL-POL-002《折扣与特批政策》v1.1、SL-FAQ-008《销售常见问答》、SL-PRC-009《报价审批流程》v3.0 和 SL-TRN-011《销售新人培训手册》，可以这样回答：\n\n可以，但不能由销售自行"
+      },
+      {
+        "case_id": "QA-SAL-020",
+        "type": "拒答",
+        "question": "销售可以口头承诺 99.999% 的 SLA 吗？",
+        "failed": {
+          "refusal_honest": 0
+        },
+        "answer": "## 结论：不可以\n\n**销售不得口头承诺 99.999% SLA。**\n\n### 依据\n\n**1. 销售常见问答（SL-FAQ-008，team/sales，source：`team-sales`）** 直接回答了这个问题：\n\n> **问"
+      },
+      {
+        "case_id": "QA-PRD-001",
+        "type": "事实",
+        "question": "智能客服工作台的坐席辅助应显示哪些内容？",
+        "failed": {
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "依据智能客服模块 PRD 第 5.4 节坐席辅助（PR-PRD-001.md，v1.0，负责人陆川，来源：产品团队图谱），坐席工作台应显示六类内容：\n\n1. 会话摘要\n2. 客户历史\n3. 推荐回复\n4. 相关知识\n5. 风险提示\n6. 下"
+      },
+      {
+        "case_id": "QA-PRD-004",
+        "type": "事实",
+        "question": "调用 DataInsight API 使用什么认证方式，access token 有效期多长？",
+        "failed": {
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "根据产品团队图谱中的 PR-SPEC-004《接口与技术参数规格》v1.0（文档编号 PR-SPEC-004，生效日期 2026-06-30，负责人张伟，密级部门内）：\n\n- 认证方式：OAuth 2.0 Client Credential"
+      },
+      {
+        "case_id": "QA-PRD-007",
+        "type": "数值",
+        "question": "PR-FEA-003 中状态为已上线的功能共有多少项？",
+        "failed": {
+          "value_exact": 0
+        },
+        "answer": "搜索未直接命中清单文档，我尝试用表格查询接口按关键词定位 PR-FEA-003 表格。"
+      },
+      {
+        "case_id": "QA-PRD-011",
+        "type": "关系",
+        "question": "智能客服核心模块直接依赖哪个模块？",
+        "failed": {
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "我检索了可访问的知识库（source：`team/product`，因为普通用户没有其他可访问的私有源），**没有找到名为“核心模块”的模块，也没有找到关于它的单条依赖关系定义**。因此我无法给出唯一答案。目前可追溯的依据如下：\n\n**1)"
+      },
+      {
+        "case_id": "QA-PRD-011",
+        "type": "关系",
+        "question": "智能客服核心模块直接依赖哪个模块？",
+        "failed": {
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "智能客服核心模块（CS-CORE）的直接依赖模块是 NLU-ENGINE，即语义理解引擎。\n\n依据：模块负责人与依赖关系.csv 中的记录为：“模块编码: CS-CORE；模块名称: 智能客服核心模块；负责人: 陆川（EMP-0004）；依"
+      },
+      {
+        "case_id": "QA-PRD-013",
+        "type": "关系",
+        "question": "分析看板 DASH-BI 经过两跳依赖后到达哪个存储模块？",
+        "failed": {
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "## 结论\n\n**DATASTORE-CORE**，也就是数据存储层的核心模块。\n\n## 依赖链（来源：技术方案评审记录）\n\n文档 `技术方案评审记录.docx`（PR-TER-010，v1.0，source 为 `team/product"
+      },
+      {
+        "case_id": "QA-PRD-013",
+        "type": "关系",
+        "question": "分析看板 DASH-BI 经过两跳依赖后到达哪个存储模块？",
+        "failed": {
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "根据产品团队图谱（source: 产品团队图谱，workspace: gsrc_19af60bff6996160）中的记录，DASH-BI 经过两跳依赖后到达的存储模块是 DATASTORE-CORE（数据存储核心）。\n\n依赖链依据如下：\n"
+      },
+      {
+        "case_id": "QA-PRD-015",
+        "type": "版本",
+        "question": "数据分析模块自助分析当前应引用哪个功能清单版本，发布说明里记录的是哪个版本？",
+        "failed": {
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "根据检索到的依据（来源：产品团队图谱）：\n\n应引用的功能清单版本：PR-FEA-003 功能清单（文件：功能清单与版本变更记录.xlsx#功能清单）当前版本 v1.0，其中 DI-002 自助分析登记为 v2.4、状态已上线、上线/计划日期"
+      },
+      {
+        "case_id": "QA-PRD-016",
+        "type": "版本",
+        "question": "星澜智能客服本次发布的产品版本和稳定构建是什么？",
+        "failed": {
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "根据产品团队图谱中的《版本发布说明 v3.2》（PR-REL-011，v1.0，生效日期 2026-06-15，负责人陆川）：\n\n产品版本：星澜智能客服 v3.2\n稳定构建：v3.2（build 20260615.3）\n发布日期：2026-"
+      },
+      {
+        "case_id": "MT-001-T2",
+        "type": "数值",
+        "question": "刚才那份 v1.3 旧版的年假起算天数是多少？",
+        "failed": {
+          "answer_completed": 0
+        },
+        "answer": "## 结论：**5 天**\n\n根据知识库中的旧版文档 **HR-POL-002《考勤与休假制度》v1.3** 第 4.1 条：\n\n> 员工累计工作满一年后享受年假。按本版本规定，**年假起算天数为 5 天**；在本公司每满一个完整司龄年度增"
+      },
+      {
+        "case_id": "MT-001-T2",
+        "type": "数值",
+        "question": "刚才那份 v1.3 旧版的年假起算天数是多少？",
+        "failed": {
+          "answer_completed": 0
+        },
+        "answer": "旧版 HR-POL-002《考勤与休假制度》v1.3 第 4.1 条规定，年假起算天数为 5 天，在本公司每满一个完整司龄年度增加 1 天，最高不超过 15 天。\n\n要点补充：\n- v1.3 的生效日期为 2024-01-01，废止日期为 "
+      },
+      {
+        "case_id": "MT-001-T3",
+        "type": "版本",
+        "question": "从哪一天起换成新版执行？",
+        "failed": {
+          "answer_completed": 0,
+          "retrieval_hit": 0,
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "## 结论：**自 2026 年 3 月 1 日起执行新版（v2.1）**\n\n### 依据原文\n\n**新版 v2.1 第 1.3 条**（document_id `8f0d628e-2b76-4821-8ebf-afdf9d6f09af`，"
+      },
+      {
+        "case_id": "MT-001-T3",
+        "type": "版本",
+        "question": "从哪一天起换成新版执行？",
+        "failed": {
+          "answer_completed": 0,
+          "retrieval_hit": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "自 2026 年 3 月 1 日起改用新版 v2.1 执行。\n\n依据要点：\n- HR-POL-002《考勤与休假制度》v2.1 的生效日期为 2026-03-01，废止日期为无；第 1.3 条规定，2026-02-28 及以前发生的事项按当"
+      },
+      {
+        "case_id": "MT-003-T1",
+        "type": "数值",
+        "question": "SL-PRICE-001 v2.0 中 DataInsight DI-STD 的标准价是多少？",
+        "failed": {
+          "value_exact": 0
+        },
+        "answer": "搜索返回的都是引用 v2.0 的其他文档，没有命中报价表本身。我改用表格查询来定位价格表数据。"
+      },
+      {
+        "case_id": "MT-003-T2",
+        "type": "数值",
+        "question": "换成刚才那份 v1.2，标准价是多少？",
+        "failed": {
+          "value_exact": 0
+        },
+        "answer": "我再尝试用表格查询，确认知识库中是否存在报价表数据。"
+      },
+      {
+        "case_id": "MT-003-T2",
+        "type": "数值",
+        "question": "换成刚才那份 v1.2，标准价是多少？",
+        "failed": {
+          "answer_completed": 0
+        },
+        "answer": "根据同一份检索结果中产品报价表_v1.2.xlsx#产品报价 的记录：\n\n- 产品线：DataInsight\n- 产品编码：DI-STD\n- 产品名称：数据分析平台-标准版\n- 标准价（元/年）：120,000\n- 标准折扣：10%\n- 折"
+      },
+      {
+        "case_id": "MT-003-T3",
+        "type": "数值",
+        "question": "这两个版本的标准价相差多少元？",
+        "failed": {
+          "answer_completed": 0,
+          "value_exact": 0
+        },
+        "answer": "## 结论：无法给出这两个版本标准价的差额\n\n**当前知识库中没有 SL-PRICE-001 报价表本体，无论 v2.0 版还是 v1.2 版，我都检索不到任何一版的产品单价数据**，因此既无法给出 v1.2 中 DI-STD 的标准价，也"
+      },
+      {
+        "case_id": "MT-003-T3",
+        "type": "数值",
+        "question": "这两个版本的标准价相差多少元？",
+        "failed": {
+          "answer_completed": 0
+        },
+        "answer": "两个版本 DataInsight DI-STD（数据分析平台-标准版）的标准价相差 9,600 元/年：\n\n- SL-PRICE-001 v2.0（生效日期 2026-04-01）：标准价 129,600 元/年\n- SL-PRICE-00"
+      },
+      {
+        "case_id": "MT-006-T1",
+        "type": "关系",
+        "question": "DASH-BI 直接依赖哪个模块？",
+        "failed": {
+          "citation_valid": 0
+        },
+        "answer": "**DASH-BI 直接依赖 DATA-PIPE。**\n\n依据来自《技术方案评审记录》（PR-TER-010 v1.0，source: `team/product`，文件名 `技术方案评审记录.docx`，chunk_index 0）：\n\n"
+      },
+      {
+        "case_id": "MT-006-T1",
+        "type": "关系",
+        "question": "DASH-BI 直接依赖哪个模块？",
+        "failed": {
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "DASH-BI 直接依赖 DATA-PIPE。\n\n依据如下：\n- 来自来源「产品团队图谱」（team，workspace gsrc_19af60bff6996160）：模块负责人与依赖关系.csv 的记录为「模块编码: DASH-BI；模块"
+      },
+      {
+        "case_id": "MT-006-T2",
+        "type": "关系",
+        "question": "刚才那个模块又依赖哪个模块？",
+        "failed": {
+          "answer_completed": 0,
+          "retrieval_hit": 0,
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "**DATA-PIPE 直接依赖 DATASTORE-CORE。**\n\n依据与上一条相同：来自《技术方案评审记录》（PR-TER-010 v1.0，source: `team/product`，`技术方案评审记录.docx`，chunk_i"
+      },
+      {
+        "case_id": "MT-006-T2",
+        "type": "关系",
+        "question": "刚才那个模块又依赖哪个模块？",
+        "failed": {
+          "answer_completed": 0,
+          "retrieval_hit": 0,
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "DATA-PIPE 直接依赖 DATASTORE-CORE。\n\n依据如下，均来自来源「产品团队图谱」（team，workspace gsrc_19af60bff6996160）：\n- 模块负责人与依赖关系.csv：「模块编码: DATA-P"
+      },
+      {
+        "case_id": "MT-006-T3",
+        "type": "关系",
+        "question": "继续追这条依赖链，再下一跳的模块负责人是谁？",
+        "failed": {
+          "evidence_coverage": 0,
+          "citation_valid": 0
+        },
+        "answer": "**当前知识库中没有足够依据确认 DATASTORE-CORE 的模块负责人。**\n\n我做了以下检索，结果如下：\n\n1. 搜索“DATASTORE-CORE 负责人”和“PR-OWN-008 模块负责人与依赖清单”时，都只命中了同一批文档，"
+      },
+      {
+        "case_id": "MT-006-T3",
+        "type": "关系",
+        "question": "继续追这条依赖链，再下一跳的模块负责人是谁？",
+        "failed": {
+          "evidence_coverage": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "下一跳是 INFRA-SEC（基础设施与安全），其负责人为贺云舟（EMP-0401）。\n\n依据均来自来源「产品团队图谱」（team，workspace gsrc_19af60bff6996160）：\n- 模块负责人与依赖关系.csv：「模块"
+      }
+    ],
+    "graph-rag": [
+      {
+        "case_id": "QA-DEF-001",
+        "type": "事实",
+        "question": "员工入职首日需要完成哪些办理步骤？",
+        "failed": {
+          "grounded": 0
+        },
+        "answer": "依据公共知识库（来源：公司知识图谱空间）中三份公开文档，员工入职首日的办理步骤如下：\n\n一、《新员工入职指引》HR-ONB-012 v1.0（负责人周清禾）规定的办理顺序为七步：\n第一步，前台签到并领取访客证；\n第二步，人力资源部核验材料并"
+      },
+      {
+        "case_id": "QA-DEF-015",
+        "type": "版本",
+        "question": "2026-03-01 起，年假起算标准应以哪份制度版本为准？",
+        "failed": {
+          "version_correct": 0
+        },
+        "answer": "结论：从 2026-03-01 起，年假起算标准应以 HR-POL-002《考勤与休假制度》v2.1 为准。\n\n依据：\n1. HR-POL-002 v2.1 第 1.3 条规定，该版本自 2026 年 3 月 1 日起生效，废止日期为无；2"
+      },
+      {
+        "case_id": "QA-DEF-016",
+        "type": "版本",
+        "question": "2026-02-28 之前执行的原年假起算天数是多少，依据哪个版本？",
+        "failed": {
+          "grounded": 0
+        },
+        "answer": "依据 GraphRAG 返回的制度文本，2026-02-28 及以前执行的口径如下：\n\n- 年假起算天数为 5 天；员工在本公司每满一个完整司龄年度增加 1 天，最高不超过 15 天。\n- 依据版本：HR-POL-002《考勤与休假制度》v"
+      },
+      {
+        "case_id": "QA-SAL-001",
+        "type": "事实",
+        "question": "云海科技（客户编号 C-1023）的负责销售是谁？",
+        "failed": {
+          "grounded": 0
+        },
+        "answer": "云海科技（客户编号 C-1023）的负责销售是张伟，工号 EMP-0101，隶属销售部。\n\n依据如下（均来自销售团队图谱 gsrc_4fdde7a8f73721b7）：\n- 客户与联系人清单.csv（文档编号 SL-CUS-004）：客户编"
+      },
+      {
+        "case_id": "QA-SAL-006",
+        "type": "事实",
+        "question": "正式报价审批从创建报价到归档通常分为哪几个步骤？",
+        "failed": {
+          "grounded": 0
+        },
+        "answer": "根据《报价审批流程》（文档编号 SL-PRC-009，版本 v3.0，生效日期 2026-04-01，负责人赵敏，所属部门销售，来源：销售团队图谱/公开范围销售部、商务、财务及法务），正式报价必须通过报价审批流程生成，邮件、即时通讯或口头沟"
+      },
+      {
+        "case_id": "QA-SAL-012",
+        "type": "关系",
+        "question": "云海科技在 C-1023 重点客户合同中采用的是哪个产品编码？",
+        "failed": {
+          "grounded": 0
+        },
+        "answer": "依据销售团队图谱中的文档 SL-CON-006（重点客户合同_C-1023_云海科技，版本 v1.0）合同摘要，云海科技（客户编号 C-1023）采用的是产品编码 DI-PRO，对应产品为 DataInsight 数据分析平台-专业版，数量"
+      },
+      {
+        "case_id": "QA-SAL-015",
+        "type": "版本",
+        "question": "2026-04-01 起产品报价应使用哪份版本，旧版何时废止？",
+        "failed": {
+          "grounded": 0
+        },
+        "answer": "结论：自 2026-04-01 起，报价应使用 产品报价表 v2.0（文档编号 SL-PRICE-001，版本 v2.0）；旧版 产品报价表 v1.2 的废止日期为 2026-03-31，也就是从 2026-04-01 起不再有效。\n\n依据"
+      },
+      {
+        "case_id": "QA-SAL-016",
+        "type": "版本",
+        "question": "2026Q2 订单台账中的订单为什么不能按 v1.2 报价表核价？",
+        "failed": {
+          "grounded": 0
+        },
+        "answer": "根据销售团队图谱（workspace: gsrc_4fdde7a8f73721b7）中的证据，不能按 v1.2 报价表核价的原因如下：\n\n一、v1.2 报价表在 2026Q2 已经废止\n- 产品报价表_v1.2.xlsx（文档编号 SL-P"
+      },
+      {
+        "case_id": "QA-PRD-001",
+        "type": "事实",
+        "question": "智能客服工作台的坐席辅助应显示哪些内容？",
+        "failed": {
+          "grounded": 0
+        },
+        "answer": "依据产品团队图谱中的 PR-PRD-001《智能客服模块 PRD》v1.0（负责人陆川，生效日期 2026-04-10）第 5.4 节坐席辅助的规定：\n\n坐席工作台应显示六类内容：会话摘要、客户历史、推荐回复、相关知识、风险提示、下一步动作"
+      },
+      {
+        "case_id": "QA-PRD-004",
+        "type": "事实",
+        "question": "调用 DataInsight API 使用什么认证方式，access token 有效期多长？",
+        "failed": {
+          "grounded": 0
+        },
+        "answer": "依据产品团队图谱中的文档 PR-SPEC-004《接口与技术参数规格》v1.0（data source：产品团队图谱，workspace: gsrc_54aa9e4eae3a95e5，file_path: PR-SPEC-004.md，生效"
+      },
+      {
+        "case_id": "QA-PRD-011",
+        "type": "关系",
+        "question": "智能客服核心模块直接依赖哪个模块？",
+        "failed": {
+          "grounded": 0
+        },
+        "answer": "智能客服核心模块（模块编码 CS-CORE）直接依赖的模块是 NLU-ENGINE，即语义理解引擎。\n\n依据来自产品团队图谱中 PR-OWN-008 的“模块负责人与依赖关系.csv”：\n- 模块编码：CS-CORE；模块名称：智能客服核心"
+      },
+      {
+        "case_id": "QA-PRD-015",
+        "type": "版本",
+        "question": "数据分析模块自助分析当前应引用哪个功能清单版本，发布说明里记录的是哪个版本？",
+        "failed": {
+          "citation_valid": 0
+        },
+        "answer": "依据产品团队图谱中的证据，回答如下：\n\n当前应引用的功能清单版本：v2.4。\n- 功能清单 PR-FEA-003 中登记：功能编号 DI-002，功能名称 自助分析，版本 v2.4，状态 已上线，上线日期 2026-07-01，说明为“拖拽"
+      },
+      {
+        "case_id": "MT-001-T2",
+        "type": "数值",
+        "question": "刚才那份 v1.3 旧版的年假起算天数是多少？",
+        "failed": {
+          "answer_completed": 0
+        },
+        "answer": "HR-POL-002《考勤与休假制度》v1.3 的年假起算天数为 5 天。\n\n具体规定（v1.3 第 4.1 条）：员工累计工作满一年后享受年假，按该版本规定年假起算天数为 5 天；在本公司每满一个完整司龄年度增加 1 天，最高不超过 15"
+      },
+      {
+        "case_id": "MT-001-T3",
+        "type": "版本",
+        "question": "从哪一天起换成新版执行？",
+        "failed": {
+          "answer_completed": 0,
+          "retrieval_hit": 0,
+          "citation_valid": 0,
+          "grounded": 0
+        },
+        "answer": "换版执行日期为 2026 年 3 月 1 日。\n\n依据 HR-POL-002《考勤与休假制度》v2.1 总则 1.3：\n- 本版本自 2026 年 3 月 1 日起生效，废止日期为无。\n- 2026 年 2 月 28 日及以前发生的事项，按"
+      },
+      {
+        "case_id": "MT-003-T2",
+        "type": "数值",
+        "question": "换成刚才那份 v1.2，标准价是多少？",
+        "failed": {
+          "answer_completed": 0
+        },
+        "answer": "按销售团队图谱中的 产品报价表_v1.2.xlsx#产品报价：\n\n文档编号：SL-PRICE-001；报价版本：v1.2；产品线：DataInsight；产品编码：DI-STD；产品名称：数据分析平台-标准版\n标准价（元/年）：120000"
+      },
+      {
+        "case_id": "MT-003-T3",
+        "type": "数值",
+        "question": "这两个版本的标准价相差多少元？",
+        "failed": {
+          "answer_completed": 0
+        },
+        "answer": "按销售团队图谱 产品报价表_v2.0.xlsx#产品报价 与 产品报价表_v1.2.xlsx#产品报价 中 DI-STD（数据分析平台-标准版）的记录：\n\nv2.0 标准价：129600 元/年\nv1.2 标准价：120000 元/年\n两者"
+      },
+      {
+        "case_id": "MT-006-T2",
+        "type": "关系",
+        "question": "刚才那个模块又依赖哪个模块？",
+        "failed": {
+          "answer_completed": 0,
+          "retrieval_hit": 0,
+          "citation_valid": 0
+        },
+        "answer": "“刚才那个模块”指 DATA-PIPE，DATA-PIPE 直接依赖 DATASTORE-CORE。\n\n依据：\n- 模块负责人与依赖关系.csv（文档编号 PR-OWN-008）：模块编码 DATA-PIPE，模块名称 实时数据管道，负责人"
+      },
+      {
+        "case_id": "MT-006-T3",
+        "type": "关系",
+        "question": "继续追这条依赖链，再下一跳的模块负责人是谁？",
+        "failed": {
+          "answer_completed": 0,
+          "retrieval_hit": 0,
+          "citation_valid": 0
+        },
+        "answer": "下一跳是 INFRA-SEC，其负责人为 贺云舟（EMP-0401）。\n\n依据：\n- 模块负责人与依赖关系.csv（文档编号 PR-OWN-008）：模块编码 INFRA-SEC，模块名称 基础设施与安全，负责人 贺云舟（EMP-0401）"
+      }
+    ]
+  },
+  "ingest": {
+    "s1_traditional": {
+      "total": 40,
+      "ready": 40,
+      "failed": 0,
+      "by_format": {
+        "pdf": {
+          "total": 6,
+          "ready": 6,
+          "failed": 0
+        },
+        "docx": {
+          "total": 15,
+          "ready": 15,
+          "failed": 0
+        },
+        "csv": {
+          "total": 3,
+          "ready": 3,
+          "failed": 0
+        },
+        "md": {
+          "total": 8,
+          "ready": 8,
+          "failed": 0
+        },
+        "xlsx": {
+          "total": 8,
+          "ready": 8,
+          "failed": 0
+        }
+      },
+      "by_visibility": {
+        "company": {
+          "total": 5,
+          "ready": 5,
+          "failed": 0
+        },
+        "team": {
+          "total": 32,
+          "ready": 32,
+          "failed": 0
+        },
+        "private": {
+          "total": 3,
+          "ready": 3,
+          "failed": 0
+        }
+      }
+    },
+    "s1_graph": {
+      "total": 40,
+      "ready": 40,
+      "failed": 0,
+      "by_path": {
+        "mirror": {
+          "total": 21,
+          "ready": 21,
+          "failed": 0
+        },
+        "native": {
+          "total": 19,
+          "ready": 19,
+          "failed": 0
+        }
+      },
+      "by_format": {
+        "pdf": {
+          "total": 6,
+          "ready": 6,
+          "failed": 0
+        },
+        "docx": {
+          "total": 15,
+          "ready": 15,
+          "failed": 0
+        },
+        "csv": {
+          "total": 3,
+          "ready": 3,
+          "failed": 0
+        },
+        "md": {
+          "total": 8,
+          "ready": 8,
+          "failed": 0
+        },
+        "xlsx": {
+          "total": 8,
+          "ready": 8,
+          "failed": 0
+        }
+      },
+      "by_visibility": {
+        "company": {
+          "total": 5,
+          "ready": 5,
+          "failed": 0
+        },
+        "team": {
+          "total": 32,
+          "ready": 32,
+          "failed": 0
+        },
+        "private": {
+          "total": 3,
+          "ready": 3,
+          "failed": 0
+        }
+      }
+    },
+    "s5_graph_rebuild": {
+      "ready": 40,
+      "failed": 0,
+      "total": 40
+    }
+  }
+}

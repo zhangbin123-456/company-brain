@@ -1,0 +1,32 @@
+{
+  "generated_at": "2026-12-15T14:41:29+0800",
+  "eval_now": "2026-12-14T00:00:00+08:00",
+  "bank": "3d5a77526cbf83a77a027bbe8e091360b88982affd2f1aa88f174f2bd894bae5",
+  "params": {
+    "max_concurrency": 1,
+    "temperature": 0,
+    "traditional_top_k": {
+      "limit": 10,
+      "min_score": null
+    },
+    "graph_search": {
+      "mode": "mix",
+      "limit": 10
+    },
+    "model": "deepseek-v4-flash（运行时记录）",
+    "llm_judge_model": "deepseek-v4-flash"
+  },
+  "files": {
+    "eval/scripts/evaluator.py": "9cd9b7b579002080",
+    "eval/scripts/run_eval.py": "b7a69a0b8248cf2a",
+    "eval/scripts/score.py": "806c202299e6b912",
+    "eval/scripts/llm_judge.py": "f4f0e2fa08ba36e5",
+    "eval/scripts/make_report.py": "63497c0a0b0926e8",
+    "eval/scripts/s1_ingest.py": "d87e58826b49b856",
+    "eval/scripts/make_subset.py": "b7906a811cbd843e",
+    "cases/subset30.csv": "db5d7dbdf75e411e",
+    "cases/subset_mt.csv": "b878dc4bc24058d9",
+    "cases/subset_sec.csv": "ab03962901e66a59",
+    "cases/subset30.cases.json": "d665220a96074c0b"
+  }
+}

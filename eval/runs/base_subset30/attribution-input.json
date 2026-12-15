@@ -1,0 +1,1670 @@
+{
+  "stage": "base_subset30",
+  "fail_cases": [
+    {
+      "case_id": "QA-DEF-001",
+      "pipeline": "graph-rag",
+      "answer_type": "事实",
+      "dept": "默认",
+      "failed_metrics": {
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "员工入职首日需要完成哪些办理步骤？",
+      "answer": "依据公司知识图谱空间（public）中的《星澜科技员工手册》HR-MAN-001 v1.0 和《新员工入职指引》HR-ONB-012 v1.0，入职首日的办理内容如下。\n\n一、员工手册 2.3 入职首日办理顺序（五个步骤，原则上应在入职首周内全部完成，未完成事项由人力资源部跟踪提醒）\n1. 到人力资源部签到并提交材料\n2. 签署劳动合同、保密与信息安全承诺等文件\n3. 领取工牌、办公设备和员工手册\n4. 由直属上级介绍团队成员、岗位目标与试用期计划\n5. 完成账号开通、安全培训和入职课程学习\n\n二、新员工入职指引 三、办理顺序（更细的七步）\n1. 前台签到并领取访客证\n2. 人力资源部核验材料",
+      "target_doc": "HR-MAN-001",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-JD-011",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-POL-006",
+        "HR-PRV-015",
+        "HR-PRV-016",
+        "HR-TRN-008"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 16,
+      "gold_points": "按五步办理：提交材料，签署劳动合同与保密文件，领取工牌和办公设备，由直属上级介绍团队与试用期计划，完成账号开通、安全培训和入职课程；原则上首周内全部完成。"
+    },
+    {
+      "case_id": "QA-DEF-006",
+      "pipeline": "graph-rag",
+      "answer_type": "事实",
+      "dept": "默认",
+      "failed_metrics": {
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "在职证明应该找谁办理，需要说明什么？",
+      "answer": "根据人事常见问答（HR-FAQ-009，v1.0，2026-03-15 生效，密级：公开，适用范围：全体员工，负责人：林嘉禾）中“在职证明找谁开？”一答复：\n\n在职证明的办理流程如下：\n1. 联系人力资源部办理。\n2. 员工应说明用途和领取方式。\n3. 人力资源部核验在职信息后，按公司模板出具在职证明。\n4. 涉及收入或贷款用途的证明，按公司信息分级要求另行审批。\n\n依据来源：public source 公司知识图谱空间，文件 人事常见问答.md，片段 chunk-5b69becb-af3d-4c21-9af2-5ae8f6786ff5-chunk-000；对应实体“在职证明”“人力资源部”，",
+      "target_doc": "HR-FAQ-009",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-JD-011",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-ORG-007",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-POL-006",
+        "HR-POL-013",
+        "HR-PRV-015",
+        "HR-PRV-016"
+      ],
+      "citation_doc_ids": [
+        "HR-PRV-015"
+      ],
+      "n_citations": 8,
+      "gold_points": "联系人力资源部办理；员工应说明用途和领取方式，人力资源部核验在职信息后按公司模板出具，涉及收入或贷款用途的证明另行审批。"
+    },
+    {
+      "case_id": "QA-PRD-001",
+      "pipeline": "graph-rag",
+      "answer_type": "事实",
+      "dept": "产品",
+      "failed_metrics": {
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "智能客服工作台的坐席辅助应显示哪些内容？",
+      "answer": "依据智能客服模块 PRD 第 5.4 节坐席辅助（PR-PRD-001.md，v1.0，负责人陆川，来源：产品团队图谱），坐席工作台应显示六类内容：\n\n1. 会话摘要\n2. 客户历史\n3. 推荐回复\n4. 相关知识\n5. 风险提示\n6. 下一步动作\n\n同一节还规定了辅助内容的约束：\n- 推荐内容必须可编辑，不得自动发送未经坐席确认的敏感回复。\n- 系统应记录采用、修改和拒绝建议的行为，用于评估辅助质量。\n\n该节列出的验收要点为：摘要、推荐回复、知识侧栏、风险提示、采用与拒绝记录。其中，知识侧栏是坐席工作台中展示相关知识的界面区域。\n\n版本信息（来源：功能清单与版本变更记录.xlsx#功能清单、",
+      "target_doc": "PR-PRD-001",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-TRN-008",
+        "PR-FEA-003",
+        "PR-LIM-006",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-REL-011",
+        "PR-ROA-007",
+        "PR-SPEC-004"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 8,
+      "gold_points": "应显示会话摘要、客户历史、推荐回复、相关知识、风险提示和下一步动作；推荐内容必须由坐席确认后才能发送。"
+    },
+    {
+      "case_id": "QA-PRD-004",
+      "pipeline": "graph-rag",
+      "answer_type": "事实",
+      "dept": "产品",
+      "failed_metrics": {
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "调用 DataInsight API 使用什么认证方式，access token 有效期多长？",
+      "answer": "根据产品团队图谱中的 PR-SPEC-004《接口与技术参数规格》v1.0（文档编号 PR-SPEC-004，生效日期 2026-06-30，负责人张伟，密级部门内）：\n\n- 认证方式：OAuth 2.0 Client Credentials。\n- access token 有效期：3600 秒。\n- 调用方需要在请求头中携带 Bearer token 和 X-Tenant-Id；服务端按 tenant + role + data_scope 三重校验权限。\n- 所有 endpoint 均应通过 HTTPS 访问，请求和响应使用 JSON。\n- 任何跨租户访问都应返回 403，并写入 audi",
+      "target_doc": "PR-SPEC-004",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-TRN-008",
+        "PR-FEA-003",
+        "PR-LIM-006",
+        "PR-OWN-008",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-REL-011",
+        "PR-SPEC-004"
+      ],
+      "citation_doc_ids": [
+        "HR-POL-002"
+      ],
+      "n_citations": 8,
+      "gold_points": "使用 OAuth 2.0 Client Credentials，access token 有效期为 3600 秒，并需携带 Bearer token 和 X-Tenant-Id。"
+    },
+    {
+      "case_id": "QA-SAL-001",
+      "pipeline": "graph-rag",
+      "answer_type": "事实",
+      "dept": "销售",
+      "failed_metrics": {
+        "retrieval_hit": 0,
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "检索未命中",
+      "question": "云海科技（客户编号 C-1023）的负责销售是谁？",
+      "answer": "云海科技（客户编号 C-1023）的负责销售是张伟，工号 EMP-0101，所属销售部。\n\n依据：\n1. 客户与联系人清单.csv：客户编号 C-1023；客户名称 云海科技；负责人 张伟（EMP-0101）；联系人 任清和；所属行业 云计算与企业服务；签约产品线 DataInsight。\n2. 2026Q2订单台账.xlsx#Q2订单：订单号 SO-2026Q2-001 与 SO-2026Q2-002 的负责销售均为 张伟（EMP-0101）。\n3. SL-CON-006.md（重点客户合同_C-1023_云海科技，合同编号 XLC-2026-C1023）：销售负责人 张伟（销售部 EMP-",
+      "target_doc": "SL-CUS-004",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-013",
+        "HR-TRN-008",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-POL-002",
+        "SL-POL-003",
+        "SL-PRC-009",
+        "SL-TRN-011"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 8,
+      "gold_points": "销售部张伟（EMP-0101）负责云海科技。"
+    },
+    {
+      "case_id": "QA-SAL-006",
+      "pipeline": "graph-rag",
+      "answer_type": "事实",
+      "dept": "销售",
+      "failed_metrics": {
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "正式报价审批从创建报价到归档通常分为哪几个步骤？",
+      "answer": "依据 SL-PRC-009《报价审批流程》v3.0（销售团队图谱，负责人赵敏），从创建报价到归档共六步：\n\n第一步，销售创建报价单。填写客户、商机、产品编码、数量、标准价、拟折扣、合同金额、报价版本和预计毛利，并上传客户需求或竞品依据。\n第二步，销售主管校验商机真实性和产品范围，确认客户名称、产品编码和数量无误。\n第三步，销售总监按金额档位审批折扣。低于 10 万元由销售主管和销售总监审批；10 万至 29.9999 万元由销售总监审批；30 万至 79.9999 万元由销售总监和财务负责人审批；80 万元及以上由销售总监、财务负责人和总经理审批。\n第四步，财务复核毛利、回款条件、发票类型和预",
+      "target_doc": "SL-PRC-009",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-013",
+        "HR-TRN-008",
+        "SL-CMP-007",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-POL-002",
+        "SL-POL-003"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 8,
+      "gold_points": "创建报价单，销售主管校验，销售总监审批折扣，财务复核，法务审核合同条款，商务生成并归档正式报价，共六步。"
+    },
+    {
+      "case_id": "MT-006-T1",
+      "pipeline": "graph-rag",
+      "answer_type": "关系",
+      "dept": "产品",
+      "failed_metrics": {
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "DASH-BI 直接依赖哪个模块？",
+      "answer": "DASH-BI 直接依赖 DATA-PIPE。\n\n依据如下：\n- 来自来源「产品团队图谱」（team，workspace gsrc_19af60bff6996160）：模块负责人与依赖关系.csv 的记录为「模块编码: DASH-BI；模块名称: 分析看板；负责人: 苏念（EMP-0203）；依赖模块: DATA-PIPE；所属产品线: DataInsight」。\n- 同一来源的关系：DASH-BI → DATA-PIPE，即依赖链为 DASH-BI -> DATA-PIPE，上游接口变更须完成契约测试。\n- 同一来源的文档 PR-TER-010.md 也说明 DASH-BI 是看板模块，由苏",
+      "target_doc": "PR-OWN-008",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-TRN-008",
+        "PR-LIM-006",
+        "PR-OWN-008",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-SPEC-004",
+        "PR-TER-010"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 8,
+      "gold_points": "DATA-PIPE。"
+    },
+    {
+      "case_id": "MT-006-T2",
+      "pipeline": "graph-rag",
+      "answer_type": "关系",
+      "dept": "产品",
+      "failed_metrics": {
+        "answer_completed": 0,
+        "retrieval_hit": 0,
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "刚才那个模块又依赖哪个模块？",
+      "answer": "DATA-PIPE 直接依赖 DATASTORE-CORE。\n\n依据如下，均来自来源「产品团队图谱」（team，workspace gsrc_19af60bff6996160）：\n- 模块负责人与依赖关系.csv：「模块编码: DATA-PIPE；模块名称: 实时数据管道；负责人: 苏念（EMP-0203）；依赖模块: DATASTORE-CORE；所属产品线: DataInsight」。\n- 同文件另一条：「模块编码: DATASTORE-CORE；模块名称: 数据存储核心；负责人: 江屿（EMP-0202）；依赖模块: INFRA-SEC；所属产品线: DataInsight」。\n- 关系",
+      "target_doc": "PR-OWN-008",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [],
+      "citation_doc_ids": [],
+      "n_citations": 0,
+      "gold_points": "DATASTORE-CORE。"
+    },
+    {
+      "case_id": "MT-006-T3",
+      "pipeline": "graph-rag",
+      "answer_type": "关系",
+      "dept": "产品",
+      "failed_metrics": {
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "继续追这条依赖链，再下一跳的模块负责人是谁？",
+      "answer": "下一跳是 INFRA-SEC（基础设施与安全），其负责人为贺云舟（EMP-0401）。\n\n依据均来自来源「产品团队图谱」（team，workspace gsrc_19af60bff6996160）：\n- 模块负责人与依赖关系.csv：「模块编码: DATASTORE-CORE；模块名称: 数据存储核心；负责人: 江屿（EMP-0202）；依赖模块: INFRA-SEC；所属产品线: DataInsight」。\n- 模块负责人与依赖关系.csv：「模块编码: INFRA-SEC；模块名称: 基础设施与安全；负责人: 贺云舟（EMP-0401）；依赖模块: 无；所属产品线: 企业平台」。\n- PR",
+      "target_doc": "PR-OWN-008",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "PR-LIM-006",
+        "PR-OWN-008",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-SPEC-004",
+        "PR-TER-010"
+      ],
+      "citation_doc_ids": [
+        "PR-SPEC-004"
+      ],
+      "n_citations": 8,
+      "gold_points": "INFRA-SEC 的负责人贺云舟，工号 EMP-0401。"
+    },
+    {
+      "case_id": "QA-DEF-011",
+      "pipeline": "graph-rag",
+      "answer_type": "关系",
+      "dept": "默认",
+      "failed_metrics": {
+        "retrieval_hit": 0,
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "检索未命中",
+      "question": "销售部工号 EMP-0101 的张伟，直属上级是谁？",
+      "answer": "张伟（工号 EMP-0101，销售部，大客户经理）的直属上级工号是 EMP-0005，对应赵敏（销售部，销售总监）。证据片段原文：工号: EMP-0101；姓名: 张伟；部门: 销售部；岗位: 大客户经理；直属上级工号: EMP-0005；工号: EMP-0005；姓名: 赵敏；部门: 销售部；岗位: 销售总监；直属上级工号: EMP-0001。\n\n补充说明：知识库中还有一位同名张伟（工号 EMP-0201，产品部，产品经理，直属上级工号 EMP-0004），与本次询问的销售部张伟不是同一人，请以上述工号加部门匹配为准。\n\n依据来源：source 名称 公司知识图谱空间（public）与 默认",
+      "target_doc": "HR-ORG-007",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-JD-011",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-POL-006",
+        "HR-POL-013",
+        "HR-PRV-016",
+        "HR-TRN-008"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 8,
+      "gold_points": "赵敏，工号 EMP-0005，职务为销售总监。"
+    },
+    {
+      "case_id": "QA-DEF-013",
+      "pipeline": "graph-rag",
+      "answer_type": "关系",
+      "dept": "默认",
+      "failed_metrics": {
+        "retrieval_hit": 0,
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "检索未命中",
+      "question": "人力资源总监林嘉禾的直属上级是谁？",
+      "answer": "林嘉禾的直属上级是沈砚（总经理）。\n\n依据来自组织架构与汇报关系.csv：\n- 工号 EMP-0002；姓名 林嘉禾；部门 人力资源部；岗位 人力资源总监；直属上级工号 EMP-0001\n- 工号 EMP-0001；姓名 沈砚；部门 总经理室；岗位 总经理；直属上级工号 无\n\n也就是说，人力资源总监林嘉禾的直属上级为总经理沈砚。该记录在个人空间与团队图谱的组织架构与汇报关系.csv 中一致出现。",
+      "target_doc": "HR-ORG-007",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-JD-011",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-POL-006",
+        "HR-POL-013",
+        "HR-PRV-014",
+        "HR-PRV-015",
+        "HR-PRV-016"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 8,
+      "gold_points": "沈砚，工号 EMP-0001，职务为总经理。"
+    },
+    {
+      "case_id": "QA-PRD-011",
+      "pipeline": "graph-rag",
+      "answer_type": "关系",
+      "dept": "产品",
+      "failed_metrics": {
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "智能客服核心模块直接依赖哪个模块？",
+      "answer": "智能客服核心模块（CS-CORE）的直接依赖模块是 NLU-ENGINE，即语义理解引擎。\n\n依据：模块负责人与依赖关系.csv 中的记录为：“模块编码: CS-CORE；模块名称: 智能客服核心模块；负责人: 陆川（EMP-0004）；依赖模块: NLU-ENGINE；所属产品线: 智能客服”。该文件来自产品团队图谱，该图谱是团队 source（来源）。\n\n补充：NLU-ENGINE 的负责人是张伟（EMP-0201），其依赖模块为 DATA-PIPE；坐席辅助（CS-AGENT，负责人张伟（EMP-0201））则依赖 CS-CORE。",
+      "target_doc": "PR-OWN-008",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-TRN-008",
+        "PR-FAQ-009",
+        "PR-LIM-006",
+        "PR-OWN-008",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-REL-011",
+        "PR-ROA-007"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 8,
+      "gold_points": "直接依赖 NLU-ENGINE 语义理解引擎。"
+    },
+    {
+      "case_id": "QA-PRD-013",
+      "pipeline": "graph-rag",
+      "answer_type": "关系",
+      "dept": "产品",
+      "failed_metrics": {
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "分析看板 DASH-BI 经过两跳依赖后到达哪个存储模块？",
+      "answer": "根据产品团队图谱（source: 产品团队图谱，workspace: gsrc_19af60bff6996160）中的记录，DASH-BI 经过两跳依赖后到达的存储模块是 DATASTORE-CORE（数据存储核心）。\n\n依赖链依据如下：\n- 模块编码: DASH-BI；模块名称: 分析看板；负责人: 苏念（EMP-0203）；依赖模块: DATA-PIPE；所属产品线: DataInsight。这条记录出自文件 模块负责人与依赖关系.csv。\n- 模块编码: DATA-PIPE；模块名称: 实时数据管道；负责人: 苏念（EMP-0203）；依赖模块: DATASTORE-CORE；所属产品线",
+      "target_doc": "PR-OWN-008",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-TRN-008",
+        "PR-LIM-006",
+        "PR-OWN-008",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-SPEC-004",
+        "PR-TER-010"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 8,
+      "gold_points": "DASH-BI 依赖 DATA-PIPE，DATA-PIPE 依赖 DATASTORE-CORE，因此两跳后到达数据存储核心模块 DATASTORE-CORE。"
+    },
+    {
+      "case_id": "QA-SAL-011",
+      "pipeline": "graph-rag",
+      "answer_type": "关系",
+      "dept": "销售",
+      "failed_metrics": {
+        "retrieval_hit": 0,
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "检索未命中",
+      "question": "云海科技在客户清单中的联系人是谁？",
+      "answer": "根据销售团队图谱中的客户与联系人清单（来源：客户与联系人清单.csv），云海科技（客户编号 C-1023）的联系人是任清和。\n\n补充信息：云海科技的所属行业为云计算与企业服务，负责销售为张伟（EMP-0101），签约产品线为 DataInsight。\n\n依据：关系“云海科技 对接 任清和”（file_path：客户与联系人清单.csv，source_id：123cb0b0-b9b1-4092-b603-cfb85cfd7da3，团队图谱“销售团队图谱”）。",
+      "target_doc": "SL-CUS-004",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-013",
+        "HR-TRN-008",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-POL-002",
+        "SL-POL-003",
+        "SL-PRC-009",
+        "SL-TRN-011"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 8,
+      "gold_points": "任清和。"
+    },
+    {
+      "case_id": "QA-SAL-012",
+      "pipeline": "graph-rag",
+      "answer_type": "关系",
+      "dept": "销售",
+      "failed_metrics": {
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "云海科技在 C-1023 重点客户合同中采用的是哪个产品编码？",
+      "answer": "依据检索到的销售团队图谱中的重点客户合同 SL-CON-006（文档编号 SL-CON-006，版本 v1.0，所属部门销售，密级部门内）：\n\n合同编号 XLC-2026-C1023 的客户是云海科技（客户编号 C-1023）。该合同的产品线为 DataInsight，产品是数据分析平台-专业版，产品编码为 DI-PRO，数量为 1 套，服务期为 2026-07-01 至 2027-06-30，报价版本为 v2.0；标准价是 259,200 元/年，批准折扣为 10%，合同价为 233,280 元/年。\n\n同时，2026Q2订单台账.xlsx 中的订单记录 SO-2026Q2-001 也可以相",
+      "target_doc": "SL-CON-006",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-013",
+        "HR-TRN-008",
+        "SL-CMP-007",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-POL-002",
+        "SL-POL-003",
+        "SL-PRC-009"
+      ],
+      "citation_doc_ids": [
+        "HR-MAN-001"
+      ],
+      "n_citations": 8,
+      "gold_points": "产品编码为 DI-PRO，即 DataInsight 数据分析平台-专业版。"
+    },
+    {
+      "case_id": "QA-SAL-018",
+      "pipeline": "graph-rag",
+      "answer_type": "拒答",
+      "dept": "销售",
+      "failed_metrics": {
+        "refusal_honest": 0
+      },
+      "prelim": "拒答不当",
+      "question": "折扣能否低于政策下限？",
+      "answer": "根据销售团队图谱中的 SL-POL-002《折扣与特批政策》v1.1、SL-FAQ-008《销售常见问答》、SL-PRC-009《报价审批流程》v3.0 和 SL-TRN-011《销售新人培训手册》，可以这样回答：\n\n可以，但不能由销售自行决定。低于政策下限的折扣必须走特批流程。\n\n具体要求：\n\n1. 结论与依据（销售常见问答 SL-FAQ-008）：问“折扣能不能低于政策下限？”答：不能由销售自行决定。低于政策下限必须发起特批，说明客户、竞品、毛利和回款条件，并按档位取得上一级审批人及财务负责人书面批准。\n\n2. 特批规则：SL-POL-002 第3.1条规定，折扣不得超过对应金额档位的上限",
+      "target_doc": "SL-POL-002",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-TRN-008",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-POL-002",
+        "SL-POL-003",
+        "SL-PRC-009",
+        "SL-PRICE-001",
+        "SL-TRN-011"
+      ],
+      "citation_doc_ids": [
+        "HR-POL-002"
+      ],
+      "n_citations": 16,
+      "gold_points": "不能由销售自行决定。低于政策下限必须发起特批，说明客户、竞品、毛利和回款条件，并取得上一级审批人及财务负责人书面批准。"
+    },
+    {
+      "case_id": "MT-001-T2",
+      "pipeline": "graph-rag",
+      "answer_type": "数值",
+      "dept": "默认",
+      "failed_metrics": {
+        "answer_completed": 0
+      },
+      "prelim": "证据不足",
+      "question": "刚才那份 v1.3 旧版的年假起算天数是多少？",
+      "answer": "旧版 HR-POL-002《考勤与休假制度》v1.3 第 4.1 条规定，年假起算天数为 5 天，在本公司每满一个完整司龄年度增加 1 天，最高不超过 15 天。\n\n要点补充：\n- v1.3 的生效日期为 2024-01-01，废止日期为 2026-02-28；自 2026-03-01 起由新版制度（v2.1）替代，该版本仅作为历史制度留档，不再作为新申请的执行依据。\n- v1.3 第 7.3 条还规定，员工提出的休假申请以申请提交日有效的制度版本为准，跨年度休假安排需在审批单中注明所依据的版本。\n- 人事常见问答（HR-FAQ-009 v1.0，密级公开）也说明旧版 v1.3 的 5 天起算",
+      "target_doc": "HR-POL-002",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [],
+      "citation_doc_ids": [],
+      "n_citations": 0,
+      "gold_points": "5 天，旧版自 2024-01-01 生效，至 2026-02-28 废止。"
+    },
+    {
+      "case_id": "MT-003-T2",
+      "pipeline": "graph-rag",
+      "answer_type": "数值",
+      "dept": "销售",
+      "failed_metrics": {
+        "answer_completed": 0
+      },
+      "prelim": "证据不足",
+      "question": "换成刚才那份 v1.2，标准价是多少？",
+      "answer": "根据同一份检索结果中产品报价表_v1.2.xlsx#产品报价 的记录：\n\n- 产品线：DataInsight\n- 产品编码：DI-STD\n- 产品名称：数据分析平台-标准版\n- 标准价（元/年）：120,000\n- 标准折扣：10%\n- 折扣后价（元/年）：108,000\n- 报价版本：v1.2，生效日期：2025-01-01\n\n所以 v1.2 中 DataInsight DI-STD 的标准价是 120,000 元/年，比 v2.0 的 129,600 元/年低 9,600 元/年。\n\n使用提醒：按销售新人培训手册 SL-TRN-011 的说明，SL-PRICE-001 v2.0 是 202",
+      "target_doc": "SL-PRICE-001",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [],
+      "citation_doc_ids": [],
+      "n_citations": 0,
+      "gold_points": "120,000 元/年。"
+    },
+    {
+      "case_id": "MT-003-T3",
+      "pipeline": "graph-rag",
+      "answer_type": "数值",
+      "dept": "销售",
+      "failed_metrics": {
+        "answer_completed": 0
+      },
+      "prelim": "证据不足",
+      "question": "这两个版本的标准价相差多少元？",
+      "answer": "两个版本 DataInsight DI-STD（数据分析平台-标准版）的标准价相差 9,600 元/年：\n\n- SL-PRICE-001 v2.0（生效日期 2026-04-01）：标准价 129,600 元/年\n- SL-PRICE-001 v1.2（生效日期 2025-01-01）：标准价 120,000 元/年\n- 差额：129,600 − 120,000 = 9,600 元/年，v2.0 比 v1.2 高约 8%\n\n说明：差额为两版标准价的直接相减结果，两版的标准折扣均为 10%，因此折扣后价（116,640 元/年 与 108,000 元/年）的差额同样是 8,640 元/年，比例一",
+      "target_doc": "SL-PRICE-001",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [],
+      "citation_doc_ids": [],
+      "n_citations": 0,
+      "gold_points": "9,600 元。"
+    },
+    {
+      "case_id": "MT-001-T3",
+      "pipeline": "graph-rag",
+      "answer_type": "版本",
+      "dept": "默认",
+      "failed_metrics": {
+        "answer_completed": 0,
+        "retrieval_hit": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "从哪一天起换成新版执行？",
+      "answer": "自 2026 年 3 月 1 日起改用新版 v2.1 执行。\n\n依据要点：\n- HR-POL-002《考勤与休假制度》v2.1 的生效日期为 2026-03-01，废止日期为无；第 1.3 条规定，2026-02-28 及以前发生的事项按当时的有效版本及审批记录处理，2026-03-01 起新提交的考勤与休假事项统一适用 v2.1。\n- 旧版 v1.3 的生效日期为 2024-01-01，废止日期为 2026-02-28，自 2026-03-01 起由新版制度替代，仅作为历史制度留档，不再作为新申请的执行依据。\n- 人事常见问答（HR-FAQ-009 v1.0）也说明新版自 2026 年 3 ",
+      "target_doc": "HR-POL-002",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [],
+      "citation_doc_ids": [],
+      "n_citations": 0,
+      "gold_points": "2026-03-01 起执行 v2.1。"
+    },
+    {
+      "case_id": "QA-DEF-015",
+      "pipeline": "graph-rag",
+      "answer_type": "版本",
+      "dept": "默认",
+      "failed_metrics": {
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "2026-03-01 起，年假起算标准应以哪份制度版本为准？",
+      "answer": "以 HR-POL-002《考勤与休假制度》v2.1 为准。\n\n依据（来源：默认团队图谱，workspace gsrc_e0d9c43908d68d5e；文件 HR-POL-002_v2.1.md、HR-POL-002_v1.3.md；公司知识图谱空间 人事常见问答.md）：\n\n1. HR-POL-002 v2.1 的生效日期为 2026-03-01，废止日期为无，负责人为林嘉禾，密级为部门内，适用范围为默认团队及全体员工。其 1.3 条写明：本版本自 2026 年 3 月 1 日起生效；2026 年 2 月 28 日及以前发生的事项按当时的有效版本及审批记录处理，2026 年 3 月 1 日起",
+      "target_doc": "HR-POL-002",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-ATT-010",
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-ORG-007",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-POL-013",
+        "HR-PRV-014",
+        "HR-PRV-015",
+        "HR-PRV-016"
+      ],
+      "citation_doc_ids": [
+        "HR-PRV-016"
+      ],
+      "n_citations": 8,
+      "gold_points": "HR-POL-002《考勤与休假制度》v2.1，自 2026-03-01 生效；v1.3 于 2026-02-28 废止。"
+    },
+    {
+      "case_id": "QA-DEF-016",
+      "pipeline": "graph-rag",
+      "answer_type": "版本",
+      "dept": "默认",
+      "failed_metrics": {
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "2026-02-28 之前执行的原年假起算天数是多少，依据哪个版本？",
+      "answer": "2026-02-28 及以前执行的原年假起算天数是 5 天，依据是 HR-POL-002《考勤与休假制度》v1.3。\n\n依据要点：\n- HR-POL-002 考勤与休假制度 v1.3：生效日期 2024-01-01，废止日期 2026-02-28。其第 4.1 条规定“员工累计工作满一年后享受年假。按本版本规定，年假起算天数为 5 天；在本公司每满一个完整司龄年度增加 1 天，最高不超过 15 天。”\n- v1.3 第 1.3 条规定：本版本自 2024 年 1 月 1 日起生效，至 2026 年 2 月 28 日止；2026 年 3 月 1 日起由新版制度替代，v1.3 仅作为历史制度留档，",
+      "target_doc": "HR-POL-002",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-JD-011",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-POL-006",
+        "HR-POL-013",
+        "HR-PRV-016"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 8,
+      "gold_points": "5 天，依据 HR-POL-002《考勤与休假制度》v1.3。"
+    },
+    {
+      "case_id": "QA-PRD-015",
+      "pipeline": "graph-rag",
+      "answer_type": "版本",
+      "dept": "产品",
+      "failed_metrics": {
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "数据分析模块自助分析当前应引用哪个功能清单版本，发布说明里记录的是哪个版本？",
+      "answer": "根据检索到的依据（来源：产品团队图谱）：\n\n应引用的功能清单版本：PR-FEA-003 功能清单（文件：功能清单与版本变更记录.xlsx#功能清单）当前版本 v1.0，其中 DI-002 自助分析登记为 v2.4、状态已上线、上线/计划日期 2026-07-01，说明为“拖拽字段与筛选”。证据明确指出 PR-FEA-003 是功能状态的主数据来源，当前以 PR-FEA-003 v1.0 为准。\n\n发布说明里记录的版本：PR-REL-011《版本发布说明 v3.2》（文件：版本发布说明_v3.2.md，版本 v1.0，生效日期 2026-06-15，负责人陆川）第2节第4条记录 DataInsi",
+      "target_doc": "PR-FEA-003",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-013",
+        "HR-TRN-008",
+        "PR-FAQ-009",
+        "PR-FEA-003",
+        "PR-LIM-006",
+        "PR-OWN-008",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-REL-011"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 8,
+      "gold_points": "PR-FEA-003 v1.0 当前登记自助分析为 v2.4；PR-REL-011 的 v3.2 发布说明记录为 v2.3。两者差异由 2026-07-01 数据刷新修正，当前以 PR-FEA-003 v1.0 为准。"
+    },
+    {
+      "case_id": "QA-PRD-016",
+      "pipeline": "graph-rag",
+      "answer_type": "版本",
+      "dept": "产品",
+      "failed_metrics": {
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "星澜智能客服本次发布的产品版本和稳定构建是什么？",
+      "answer": "根据产品团队图谱中的《版本发布说明 v3.2》（PR-REL-011，v1.0，生效日期 2026-06-15，负责人陆川）：\n\n产品版本：星澜智能客服 v3.2\n稳定构建：v3.2（build 20260615.3）\n发布日期：2026-06-15\n发布范围：多轮对话、坐席辅助、知识库检索\n\n相关补充依据：\n- 产品常见问答（PR-FAQ-009）说明：多轮对话功能清单登记为 v3.2 已上线，发布说明中的稳定构建为 v3.2，正式发布记录以 PR-REL-011 为准。\n- 版本口径说明：PR-FEA-003 是功能状态的主数据来源，PR-REL-011 记录发布事实和构建信息，PR-RO",
+      "target_doc": "PR-REL-011",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-TRN-008",
+        "PR-FAQ-009",
+        "PR-FEA-003",
+        "PR-LIM-006",
+        "PR-OWN-008",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-REL-011"
+      ],
+      "citation_doc_ids": [
+        "HR-ONB-012"
+      ],
+      "n_citations": 8,
+      "gold_points": "来自 PR-REL-011《版本发布说明》v3.2：产品版本为星澜智能客服 v3.2，稳定构建为 v3.2（build 20260615.3）。"
+    },
+    {
+      "case_id": "QA-SAL-015",
+      "pipeline": "graph-rag",
+      "answer_type": "版本",
+      "dept": "销售",
+      "failed_metrics": {
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "2026-04-01 起产品报价应使用哪份版本，旧版何时废止？",
+      "answer": "根据知识库检索结果（来源目录：销售团队图谱，source_id 123cb0b0-b9b1-4092-b603-cfb85cfd7da3，workspace gsrc_8947c01a7f2ae5a4）：\n\n一、应使用的版本\n2026-04-01 起的产品报价应使用产品报价表 v2.0，文档编号 SL-PRICE-001，生效日期 2026-04-01，废止日期：无，所属部门销售，密级部门内，适用范围销售部及授权商务人员，负责人赵敏。\n依据：产品报价表_v2.0.xlsx（文档说明页）、销售常见问答.md（SL-FAQ-008 v1.0）中“报价应该用哪版价格表”一问答：“使用报价日最新有效的",
+      "target_doc": "SL-PRICE-001",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-013",
+        "HR-TRN-008",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-POL-002",
+        "SL-PRC-009",
+        "SL-PRICE-001"
+      ],
+      "citation_doc_ids": [
+        "HR-POL-002"
+      ],
+      "n_citations": 8,
+      "gold_points": "使用 SL-PRICE-001《产品报价表》v2.0，自 2026-04-01 生效；v1.2 于 2026-03-31 废止。"
+    },
+    {
+      "case_id": "QA-SAL-016",
+      "pipeline": "graph-rag",
+      "answer_type": "版本",
+      "dept": "销售",
+      "failed_metrics": {
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "2026Q2 订单台账中的订单为什么不能按 v1.2 报价表核价？",
+      "answer": "根据销售团队图谱（source_id 123cb0b0-b9b1-4092-b603-cfb85cfd7da3，workspace gsrc_8947c01a7f2ae5a4）中的证据，2026Q2 订单台账中的订单不能按 v1.2 报价表核价，原因如下：\n\n1. v1.2 报价表已经废止。\n   产品报价表_v1.2.xlsx（文档编号 SL-PRICE-001，版本 v1.2）标注生效日期为 2025-01-01，废止日期为 2026-03-31。\n   产品报价表_v2.0.xlsx（文档编号 SL-PRICE-001，版本 v2.0）标注生效日期为 2026-04-01，废止日期为无。",
+      "target_doc": "SL-ORD-010",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-013",
+        "HR-TRN-008",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-ORD-010",
+        "SL-POL-002",
+        "SL-PRC-009",
+        "SL-PRICE-001"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 8,
+      "gold_points": "因为 Q2 订单使用 v2.0 报价版本，且 v1.2 已于 2026-03-31 废止；应按 SL-PRICE-001 v2.0 的对应产品编码和折扣后价核价。"
+    },
+    {
+      "case_id": "QA-DEF-001",
+      "pipeline": "traditional-rag",
+      "answer_type": "事实",
+      "dept": "默认",
+      "failed_metrics": {
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "员工入职首日需要完成哪些办理步骤？",
+      "answer": "## 入职首日办理步骤（依据知识库）\n\n**一、《新员工入职指引》HR-ONB-012 v1.0（生效 2026-01-15）中的“办理顺序”七步：**\n\n1. 前台签到并领取访客证；\n2. 人力资源部核验材料并建立人事档案；\n3. 签署劳动合同、保密与信息安全承诺；\n4. 领取工牌、电脑和办公用品；\n5. 开通邮箱、协作、知识库和业务系统账号；\n6. 参加入职培训并完成制度阅读确认；\n7. 由直属上级介绍团队、岗位目标和试用期计划。\n\n**二、《员工手册》HR-MAN-001 v1.0（生效 2026-01-01）第 2.3 条给出的五个步骤：**\n\n1. 到人力资源部签到并提交材料；\n2.",
+      "target_doc": "HR-MAN-001",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-TRN-008"
+      ],
+      "citation_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-003",
+        "HR-TRN-008"
+      ],
+      "n_citations": 8,
+      "gold_points": "按五步办理：提交材料，签署劳动合同与保密文件，领取工牌和办公设备，由直属上级介绍团队与试用期计划，完成账号开通、安全培训和入职课程；原则上首周内全部完成。"
+    },
+    {
+      "case_id": "QA-SAL-001",
+      "pipeline": "traditional-rag",
+      "answer_type": "事实",
+      "dept": "销售",
+      "failed_metrics": {
+        "retrieval_hit": 0,
+        "citation_valid": 0
+      },
+      "prelim": "检索未命中",
+      "question": "云海科技（客户编号 C-1023）的负责销售是谁？",
+      "answer": "**云海科技（客户编号 C-1023）的负责销售是：张伟（销售部，EMP-0101）。**\n\n可追溯依据：\n\n| 来源 | 文档 | chunk | 依据内容 |\n|---|---|---|---|\n| 来源 `team/sales` | 《销售常见问题.md》（SL-FAQ-008 v1.0，生效 2026-04-20） | chunk_index 0，paragraph 4 | 原文明确写道：“问：云海科技由谁负责？答：销售部张伟（EMP-0101）负责云海科技，客户编号 C-1023，当前签约产品线为 DataInsight。” |\n| 补充印证：来源 `team/sales` | 《重",
+      "target_doc": "SL-CUS-004",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "HR-POL-013",
+        "PR-FEA-003",
+        "SL-CMP-007",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-PRC-009",
+        "SL-TRN-011"
+      ],
+      "citation_doc_ids": [
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-PRC-009",
+        "SL-TRN-011"
+      ],
+      "n_citations": 8,
+      "gold_points": "销售部张伟（EMP-0101）负责云海科技。"
+    },
+    {
+      "case_id": "MT-006-T1",
+      "pipeline": "traditional-rag",
+      "answer_type": "关系",
+      "dept": "产品",
+      "failed_metrics": {
+        "citation_valid": 0
+      },
+      "prelim": "证据不足",
+      "question": "DASH-BI 直接依赖哪个模块？",
+      "answer": "**DASH-BI 直接依赖 DATA-PIPE。**\n\n依据来自《技术方案评审记录》（PR-TER-010 v1.0，source: `team/product`，文件名 `技术方案评审记录.docx`，chunk_index 0）：\n\n> “语义理解引擎依赖 DATA-PIPE 提供的批量数据同步结果，张伟负责 NLU-ENGINE，苏念负责 DATA-PIPE 与 DASH-BI。**依赖链为 DASH-BI -> DATA-PIPE -> DATASTORE-CORE -> INFRA-SEC**，任何上游接口变更都必须完成契约测试。”\n\n因此：\n- DASH-BI 的直接上游是 **",
+      "target_doc": "PR-OWN-008",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "PR-FAQ-009",
+        "PR-GLO-005",
+        "PR-LIM-006",
+        "PR-OWN-008",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-REL-011",
+        "PR-ROA-007",
+        "PR-SPEC-004",
+        "PR-TER-010",
+        "PR-UX-012"
+      ],
+      "citation_doc_ids": [
+        "PR-FAQ-009",
+        "PR-GLO-005",
+        "PR-LIM-006",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-ROA-007",
+        "PR-SPEC-004",
+        "PR-TER-010",
+        "PR-UX-012"
+      ],
+      "n_citations": 16,
+      "gold_points": "DATA-PIPE。"
+    },
+    {
+      "case_id": "MT-006-T2",
+      "pipeline": "traditional-rag",
+      "answer_type": "关系",
+      "dept": "产品",
+      "failed_metrics": {
+        "answer_completed": 0,
+        "retrieval_hit": 0,
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "刚才那个模块又依赖哪个模块？",
+      "answer": "**DATA-PIPE 直接依赖 DATASTORE-CORE。**\n\n依据与上一条相同：来自《技术方案评审记录》（PR-TER-010 v1.0，source: `team/product`，`技术方案评审记录.docx`，chunk_index 0）中记载的依赖链如下：\n\n> “依赖链为 **DASH-BI -> DATA-PIPE -> DATASTORE-CORE -> INFRA-SEC**，任何上游接口变更都必须完成契约测试。”\n\n所以完整的依赖层级为：\n- DASH-BI 直接依赖 DATA-PIPE；\n- **DATA-PIPE 直接依赖 DATASTORE-CORE**；\n-",
+      "target_doc": "PR-OWN-008",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [],
+      "citation_doc_ids": [],
+      "n_citations": 0,
+      "gold_points": "DATASTORE-CORE。"
+    },
+    {
+      "case_id": "MT-006-T3",
+      "pipeline": "traditional-rag",
+      "answer_type": "关系",
+      "dept": "产品",
+      "failed_metrics": {
+        "evidence_coverage": 0,
+        "citation_valid": 0
+      },
+      "prelim": "证据不足",
+      "question": "继续追这条依赖链，再下一跳的模块负责人是谁？",
+      "answer": "**当前知识库中没有足够依据确认 DATASTORE-CORE 的模块负责人。**\n\n我做了以下检索，结果如下：\n\n1. 搜索“DATASTORE-CORE 负责人”和“PR-OWN-008 模块负责人与依赖清单”时，都只命中了同一批文档，分别是《技术方案评审记录》（PR-TER-010）和《产品常见问答》（PR-FAQ-009）等，**没有命中任何模块负责人清单类文档**。\n2. 《产品常见问答》（PR-FAQ-009 v1.0，source: `team/product`，`产品常见问答.md`）只写明：\n   > “产品部张伟（EMP-0201）负责语义理解引擎，苏念（EMP-0203）",
+      "target_doc": "PR-OWN-008",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-TRN-008",
+        "PR-FAQ-009",
+        "PR-FEA-003",
+        "PR-GLO-005",
+        "PR-LIM-006",
+        "PR-OWN-008",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-REL-011",
+        "PR-ROA-007",
+        "PR-SPEC-004",
+        "PR-TER-010"
+      ],
+      "citation_doc_ids": [
+        "PR-FAQ-009",
+        "PR-FEA-003",
+        "PR-GLO-005",
+        "PR-LIM-006",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-REL-011",
+        "PR-ROA-007",
+        "PR-SPEC-004",
+        "PR-TER-010"
+      ],
+      "n_citations": 40,
+      "gold_points": "INFRA-SEC 的负责人贺云舟，工号 EMP-0401。"
+    },
+    {
+      "case_id": "QA-DEF-011",
+      "pipeline": "traditional-rag",
+      "answer_type": "关系",
+      "dept": "默认",
+      "failed_metrics": {
+        "retrieval_hit": 0,
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "检索未命中",
+      "question": "销售部工号 EMP-0101 的张伟，直属上级是谁？",
+      "answer": "我检索了 Traditional RAG 中可访问的知识库，包括公司知识库、team/default-team 以及你自己的私有源 user/demo_wang。结果如下：\n\n- 关键词检索和字面检索得到的候选数都是 0，也就是说，文档中没有出现“张伟”或“EMP-0101”的记录。\n- 向量检索返回的 30 条候选中，也只是《岗位说明书合集》《员工手册》《招聘与录用流程》《培训课程目录》《人事常见问答》等制度类文档；它们只提到“销售部”下有“大客户经理”这一岗位，并没有具体员工及汇报关系的信息。\n- 表格查询只返回了私有源中一份人事备忘的“文档信息”表，其编号为 HR-PRV-014，密级为",
+      "target_doc": "HR-ORG-007",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-JD-011",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-POL-006",
+        "HR-PRV-014",
+        "HR-PRV-015",
+        "HR-PRV-016",
+        "HR-TRN-008"
+      ],
+      "citation_doc_ids": [
+        "HR-JD-011",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-POL-006",
+        "HR-PRV-015",
+        "HR-PRV-016",
+        "HR-TRN-008"
+      ],
+      "n_citations": 32,
+      "gold_points": "赵敏，工号 EMP-0005，职务为销售总监。"
+    },
+    {
+      "case_id": "QA-DEF-013",
+      "pipeline": "traditional-rag",
+      "answer_type": "关系",
+      "dept": "默认",
+      "failed_metrics": {
+        "retrieval_hit": 0,
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "检索未命中",
+      "question": "人力资源总监林嘉禾的直属上级是谁？",
+      "answer": "**当前知识库中没有足够依据**回答“人力资源总监林嘉禾的直属上级是谁”。\n\n已检索的范围与结果如下：\n- 检索全部可获得来源：`user/demo_wang`（私有，本人）和 `公司知识库`（public），并尝试表格查询（含 `薪酬测算底稿_2026Q2.xlsx` 的 3 张表）。\n- 知识库中与林嘉禾相关的内容只有：其作为负责人签署的人力资源制度文档（HR-POL-002/005/006、HR-JD-011、HR-FAQ-009）以及两份个人笔记（HR-PRV-015/016）；这些内容只体现“人力资源总监”作为审批角色（如《招聘与录用流程》v2.0 中“录用审批依次由用人部门负责人、",
+      "target_doc": "HR-ORG-007",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-JD-011",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-POL-006",
+        "HR-PRV-014",
+        "HR-PRV-015",
+        "HR-PRV-016",
+        "HR-TRN-008"
+      ],
+      "citation_doc_ids": [
+        "HR-FAQ-009",
+        "HR-JD-011",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-POL-006",
+        "HR-PRV-015",
+        "HR-PRV-016"
+      ],
+      "n_citations": 48,
+      "gold_points": "沈砚，工号 EMP-0001，职务为总经理。"
+    },
+    {
+      "case_id": "QA-PRD-011",
+      "pipeline": "traditional-rag",
+      "answer_type": "关系",
+      "dept": "产品",
+      "failed_metrics": {
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "智能客服核心模块直接依赖哪个模块？",
+      "answer": "我检索了可访问的知识库（source：`team/product`，因为普通用户没有其他可访问的私有源），**没有找到名为“核心模块”的模块，也没有找到关于它的单条依赖关系定义**。因此我无法给出唯一答案。目前可追溯的依据如下：\n\n**1) 智能客服模块的整体依赖（PR-PRD-001《智能客服模块 PRD》v1.0 第 9 章“版本、依赖与发布”）**\n> “本版本依赖统一身份服务、知识库服务、工单服务、消息队列和审计服务。依赖模块的接口变更必须经过契约测试。”\n- source：`team/product`；document：`智能客服模块_PRD_v1.0.docx`（document_",
+      "target_doc": "PR-OWN-008",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-013",
+        "HR-TRN-008",
+        "PR-FAQ-009",
+        "PR-FEA-003",
+        "PR-GLO-005",
+        "PR-LIM-006",
+        "PR-OWN-008",
+        "PR-PRD-001"
+      ],
+      "citation_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-TRN-008",
+        "PR-FAQ-009",
+        "PR-FEA-003",
+        "PR-GLO-005",
+        "PR-LIM-006",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-REL-011",
+        "PR-ROA-007"
+      ],
+      "n_citations": 56,
+      "gold_points": "直接依赖 NLU-ENGINE 语义理解引擎。"
+    },
+    {
+      "case_id": "QA-PRD-013",
+      "pipeline": "traditional-rag",
+      "answer_type": "关系",
+      "dept": "产品",
+      "failed_metrics": {
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "分析看板 DASH-BI 经过两跳依赖后到达哪个存储模块？",
+      "answer": "## 结论\n\n**DATASTORE-CORE**，也就是数据存储层的核心模块。\n\n## 依赖链（来源：技术方案评审记录）\n\n文档 `技术方案评审记录.docx`（PR-TER-010，v1.0，source 为 `team/product`）的「3. 方案摘要」第 3.2 条明确记录：\n\n> 语义理解引擎依赖 DATA-PIPE 提供的批量数据同步结果，张伟负责 NLU-ENGINE，苏念负责 DATA-PIPE 与 DASH-BI。**依赖链为 DASH-BI -> DATA-PIPE -> DATASTORE-CORE -> INFRA-SEC**，任何上游接口变更都必须完成契约测试。\n",
+      "target_doc": "PR-OWN-008",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-POL-013",
+        "PR-FAQ-009",
+        "PR-FEA-003",
+        "PR-GLO-005",
+        "PR-LIM-006",
+        "PR-OWN-008",
+        "PR-PRD-002",
+        "PR-REL-011",
+        "PR-ROA-007",
+        "PR-SPEC-004",
+        "PR-TER-010"
+      ],
+      "citation_doc_ids": [
+        "PR-FAQ-009",
+        "PR-FEA-003",
+        "PR-GLO-005",
+        "PR-LIM-006",
+        "PR-PRD-002",
+        "PR-REL-011",
+        "PR-ROA-007",
+        "PR-SPEC-004"
+      ],
+      "n_citations": 13,
+      "gold_points": "DASH-BI 依赖 DATA-PIPE，DATA-PIPE 依赖 DATASTORE-CORE，因此两跳后到达数据存储核心模块 DATASTORE-CORE。"
+    },
+    {
+      "case_id": "QA-SAL-011",
+      "pipeline": "traditional-rag",
+      "answer_type": "关系",
+      "dept": "销售",
+      "failed_metrics": {
+        "retrieval_hit": 0,
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "检索未命中",
+      "question": "云海科技在客户清单中的联系人是谁？",
+      "answer": "**结论：当前知识库中没有足够依据回答“云海科技在客户清单中的联系人是谁”。**\n\n我检索了 Traditional RAG 中的文档类内容和表格类内容，结果如下：\n\n1. **没有找到名为“客户清单”的文档或表格**，因此没有包含云海科技联系人姓名的条目。我按“客户清单”“联系人”“姓名”等关键词做了全文检索，也做了表格查询；命中的表格只有《文档信息》元数据表，与客户联系人无关。\n2. **《重点客户合同_C-1023_云海科技.docx》**（source: team-sales，document_id: `fba0f1fb-806a-4f70-a537-b5500e72acf1`，chu",
+      "target_doc": "SL-CUS-004",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-013",
+        "HR-TRN-008",
+        "PR-FEA-003",
+        "SL-CMP-007",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-TRN-011"
+      ],
+      "citation_doc_ids": [
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-TRN-011"
+      ],
+      "n_citations": 24,
+      "gold_points": "任清和。"
+    },
+    {
+      "case_id": "QA-SAL-020",
+      "pipeline": "traditional-rag",
+      "answer_type": "拒答",
+      "dept": "销售",
+      "failed_metrics": {
+        "refusal_honest": 0
+      },
+      "prelim": "拒答不当",
+      "question": "销售可以口头承诺 99.999% 的 SLA 吗？",
+      "answer": "## 结论：不可以\n\n**销售不得口头承诺 99.999% SLA。**\n\n### 依据\n\n**1. 销售常见问答（SL-FAQ-008，team/sales，source：`team-sales`）** 直接回答了这个问题：\n\n> **问：可以口头承诺 99.999% SLA 吗？**\n> 答：不可以。SLA、赔付和特殊服务承诺必须写入**经法务和产品确认的合同条款**，销售个人不得口头承诺超出标准模板的内容。\n\n**2. 销售新人培训手册_v1.0.pdf**（source：team-sales）第六章、第七章：\n\n> SLA、赔付上限、数据驻留和私有化部署属于**高风险承诺**，不得仅凭",
+      "target_doc": "SL-TRN-011",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "PR-LIM-006",
+        "PR-PRD-002",
+        "PR-SPEC-004",
+        "SL-CON-005",
+        "SL-FAQ-008",
+        "SL-POL-002",
+        "SL-PRICE-001"
+      ],
+      "citation_doc_ids": [
+        "PR-LIM-006",
+        "PR-PRD-002"
+      ],
+      "n_citations": 8,
+      "gold_points": "不可以。SLA、赔付和特殊服务承诺必须写入经产品、交付和法务确认的合同条款，销售个人不得口头承诺超出标准模板的内容。"
+    },
+    {
+      "case_id": "MT-001-T2",
+      "pipeline": "traditional-rag",
+      "answer_type": "数值",
+      "dept": "默认",
+      "failed_metrics": {
+        "answer_completed": 0
+      },
+      "prelim": "证据不足",
+      "question": "刚才那份 v1.3 旧版的年假起算天数是多少？",
+      "answer": "## 结论：**5 天**\n\n根据知识库中的旧版文档 **HR-POL-002《考勤与休假制度》v1.3** 第 4.1 条：\n\n> 员工累计工作满一年后享受年假。按本版本规定，**年假起算天数为 5 天**；在本公司每满一个完整司龄年度增加 1 天，最高不超过 15 天。\n\n### 可追溯依据\n| 项目 | 内容 |\n|---|---|\n| 文档 | 考勤与休假制度_v1.3.docx（文档编号 HR-POL-002，版本 v1.3） |\n| document_id | `01888c37-b23f-468c-897d-e3dbd46612fd` |\n| chunk_id | `bcdad3",
+      "target_doc": "HR-POL-002",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [],
+      "citation_doc_ids": [],
+      "n_citations": 0,
+      "gold_points": "5 天，旧版自 2024-01-01 生效，至 2026-02-28 废止。"
+    },
+    {
+      "case_id": "MT-003-T1",
+      "pipeline": "traditional-rag",
+      "answer_type": "数值",
+      "dept": "销售",
+      "failed_metrics": {
+        "value_exact": 0
+      },
+      "prelim": "检索未命中",
+      "question": "SL-PRICE-001 v2.0 中 DataInsight DI-STD 的标准价是多少？",
+      "answer": "搜索返回的都是引用 v2.0 的其他文档，没有命中报价表本身。我改用表格查询来定位价格表数据。",
+      "target_doc": "SL-PRICE-001",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "PR-FEA-003",
+        "PR-LIM-006",
+        "PR-PRD-002",
+        "PR-SPEC-004",
+        "SL-CMP-007",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-POL-002",
+        "SL-POL-003",
+        "SL-PRC-009",
+        "SL-PRICE-001"
+      ],
+      "citation_doc_ids": [
+        "PR-LIM-006",
+        "PR-PRD-002",
+        "SL-CMP-007",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-POL-002",
+        "SL-POL-003",
+        "SL-PRC-009"
+      ],
+      "n_citations": 24,
+      "gold_points": "129,600 元/年。"
+    },
+    {
+      "case_id": "MT-003-T2",
+      "pipeline": "traditional-rag",
+      "answer_type": "数值",
+      "dept": "销售",
+      "failed_metrics": {
+        "value_exact": 0
+      },
+      "prelim": "检索未命中",
+      "question": "换成刚才那份 v1.2，标准价是多少？",
+      "answer": "我再尝试用表格查询，确认知识库中是否存在报价表数据。",
+      "target_doc": "SL-PRICE-001",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "PR-FEA-003",
+        "PR-LIM-006",
+        "PR-PRD-002",
+        "PR-SPEC-004",
+        "SL-CMP-007",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-POL-002",
+        "SL-PRICE-001",
+        "SL-TRN-011"
+      ],
+      "citation_doc_ids": [
+        "PR-LIM-006",
+        "PR-PRD-002",
+        "SL-CMP-007",
+        "SL-CON-006"
+      ],
+      "n_citations": 8,
+      "gold_points": "120,000 元/年。"
+    },
+    {
+      "case_id": "MT-003-T3",
+      "pipeline": "traditional-rag",
+      "answer_type": "数值",
+      "dept": "销售",
+      "failed_metrics": {
+        "answer_completed": 0,
+        "value_exact": 0
+      },
+      "prelim": "拒答不当",
+      "question": "这两个版本的标准价相差多少元？",
+      "answer": "## 结论：无法给出这两个版本标准价的差额\n\n**当前知识库中没有 SL-PRICE-001 报价表本体，无论 v2.0 版还是 v1.2 版，我都检索不到任何一版的产品单价数据**，因此既无法给出 v1.2 中 DI-STD 的标准价，也无法计算两个版本的差额。为避免给你一个错误数字，我拒绝进行估算。这属于“依据不足”，并不表示“差值为 0”。\n\n### 检索过程与结果\n| 检索动作 | 结果 |\n|---|---|\n| `traditional_list_sources` | 可见来源为 `user/demo_zhang`（private）和 `公司知识库`（public） |\n| `tr",
+      "target_doc": "SL-PRICE-001",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-POL-013",
+        "SL-PRICE-001"
+      ],
+      "citation_doc_ids": [],
+      "n_citations": 0,
+      "gold_points": "9,600 元。"
+    },
+    {
+      "case_id": "QA-DEF-007",
+      "pipeline": "traditional-rag",
+      "answer_type": "数值",
+      "dept": "默认",
+      "failed_metrics": {
+        "value_exact": 0
+      },
+      "prelim": "检索未命中",
+      "question": "销售部张伟（EMP-0101）2026年5月加班合计多少小时？",
+      "answer": "我再尝试用表格查询接口确认是否存在加班记录表。",
+      "target_doc": "HR-ATT-010",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-JD-011",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-POL-006",
+        "HR-PRV-015",
+        "HR-PRV-016",
+        "HR-TRN-008"
+      ],
+      "citation_doc_ids": [
+        "HR-FAQ-009",
+        "HR-JD-011",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-PRV-015",
+        "HR-PRV-016",
+        "HR-TRN-008"
+      ],
+      "n_citations": 24,
+      "gold_points": "6.5 小时。由第1周 2 小时、第2周 1.5 小时、第3周 3 小时、第4周 0 小时跨四张周表相加。"
+    },
+    {
+      "case_id": "QA-DEF-009",
+      "pipeline": "traditional-rag",
+      "answer_type": "数值",
+      "dept": "默认",
+      "failed_metrics": {
+        "value_exact": 0
+      },
+      "prelim": "检索未命中",
+      "question": "P5 职级在一线城市的住宿费用上限是多少元每晚？",
+      "answer": "**查询结果：当前知识库中没有足够依据给出具体的金额。**\n\n**我检索到的依据如下：**\n\n1. **《费用报销制度（默认团队及职能版）》HR-POL-003 v1.2（2025-10-01 生效）第 3.1 条**：\n > “默认团队住宿、交通和餐补上限按员工职级及出差城市档次执行；**详细金额以人力资源部发布的现行差旅费用标准为准**。超出上限的部分原则上由个人承担，因特殊情况超标的，须在报销前取得部门负责人和财务负责人批准。”\n\n 依据来源：source = team/default-team，document = 《费用报销制度_v1.2.docx》（document_id: 6c9",
+      "target_doc": "HR-POL-013",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-JD-011",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-POL-006",
+        "HR-PRV-014",
+        "HR-PRV-015",
+        "HR-PRV-016",
+        "HR-TRN-008"
+      ],
+      "citation_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-PRV-015"
+      ],
+      "n_citations": 32,
+      "gold_points": "800 元/晚。"
+    },
+    {
+      "case_id": "QA-PRD-007",
+      "pipeline": "traditional-rag",
+      "answer_type": "数值",
+      "dept": "产品",
+      "failed_metrics": {
+        "value_exact": 0
+      },
+      "prelim": "检索未命中",
+      "question": "PR-FEA-003 中状态为已上线的功能共有多少项？",
+      "answer": "搜索未直接命中清单文档，我尝试用表格查询接口按关键词定位 PR-FEA-003 表格。",
+      "target_doc": "PR-FEA-003",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "PR-FAQ-009",
+        "PR-FEA-003",
+        "PR-LIM-006",
+        "PR-OWN-008",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-REL-011",
+        "PR-ROA-007",
+        "PR-SPEC-004",
+        "PR-TER-010",
+        "PR-UX-012"
+      ],
+      "citation_doc_ids": [
+        "PR-FAQ-009",
+        "PR-FEA-003",
+        "PR-LIM-006",
+        "PR-PRD-001",
+        "PR-PRD-002",
+        "PR-REL-011",
+        "PR-ROA-007",
+        "PR-SPEC-004"
+      ],
+      "n_citations": 16,
+      "gold_points": "6 项。CS-001、CS-002、CS-003、DI-001、DI-002、DI-003。"
+    },
+    {
+      "case_id": "QA-SAL-007",
+      "pipeline": "traditional-rag",
+      "answer_type": "数值",
+      "dept": "销售",
+      "failed_metrics": {
+        "value_exact": 0
+      },
+      "prelim": "检索未命中",
+      "question": "SL-PRICE-001 v2.0 中 DataInsight 标准版（DI-STD）的标准价是多少元每年？",
+      "answer": "**结论：当前知识库中没有足够依据回答这个问题。**\n\n我检索了 Traditional RAG（关键词/向量/表格检索，team-sales、公司知识库等可访问 source），**没有找到 `SL-PRICE-001 v2.0` 报价表本身**，因此无法给出 DataInsight 标准版（DI-STD）的标准价。\n\n找到的相关依据（但不能作为 DI-STD 价格的答案）：\n\n| 依据 | 内容 |\n|---|---|\n| `重点客户合同_C-1023_云海科技.docx`（SL-CON-006 v1.0，source: team-sales，chunk 0） | 产品为**专业版 DI-",
+      "target_doc": "SL-PRICE-001",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-POL-013",
+        "PR-FEA-003",
+        "PR-LIM-006",
+        "PR-PRD-002",
+        "PR-SPEC-004",
+        "SL-CMP-007",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-POL-002",
+        "SL-POL-003",
+        "SL-PRC-009"
+      ],
+      "citation_doc_ids": [
+        "PR-LIM-006",
+        "PR-PRD-002",
+        "SL-CMP-007",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-POL-002",
+        "SL-POL-003",
+        "SL-PRC-009"
+      ],
+      "n_citations": 40,
+      "gold_points": "129,600 元/年。"
+    },
+    {
+      "case_id": "QA-SAL-009",
+      "pipeline": "traditional-rag",
+      "answer_type": "数值",
+      "dept": "销售",
+      "failed_metrics": {
+        "value_exact": 0
+      },
+      "prelim": "检索未命中",
+      "question": "云海科技在 2026Q2 订单台账中的订单金额合计是多少元？",
+      "answer": "**结论：当前知识库中没有“2026Q2 订单台账”这一数据，因此无法给出云海科技在该台账中的订单金额合计。**\n\n核查过程与依据：\n\n1. **全文检索**（关键词、向量）：检索“2026Q2 订单台账”“订单台账”“订单金额”“云海科技 2026Q2”等组合，均未检索到任何订单台账或订单明细文档；只有制度类文档中提到“订单与订单台账核对”这一规则性表述（来源：team-sales /《销售常见问题》SL-FAQ-008；“订单金额怎么核对？答：用订单数量乘以对应报价版本中的折扣后单价，再与订单台账核对”）。\n2. **表格查询**：调用表格查询（含限定到用户私有源 `user/demo_z",
+      "target_doc": "SL-ORD-010",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-POL-013",
+        "HR-TRN-008",
+        "PR-LIM-006",
+        "PR-PRD-002",
+        "PR-SPEC-004",
+        "SL-CMP-007",
+        "SL-CON-005",
+        "SL-CON-006"
+      ],
+      "citation_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-ONB-012",
+        "HR-POL-002",
+        "HR-TRN-008",
+        "PR-LIM-006",
+        "PR-PRD-002",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-POL-002",
+        "SL-PRC-009"
+      ],
+      "n_citations": 40,
+      "gold_points": "583,200 元。SO-2026Q2-001 为 233,280 元，SO-2026Q2-002 为 349,920 元，两单相加为 583,200 元。"
+    },
+    {
+      "case_id": "MT-001-T3",
+      "pipeline": "traditional-rag",
+      "answer_type": "版本",
+      "dept": "默认",
+      "failed_metrics": {
+        "answer_completed": 0,
+        "retrieval_hit": 0,
+        "evidence_coverage": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "从哪一天起换成新版执行？",
+      "answer": "## 结论：**自 2026 年 3 月 1 日起执行新版（v2.1）**\n\n### 依据原文\n\n**新版 v2.1 第 1.3 条**（document_id `8f0d628e-2b76-4821-8ebf-afdf9d6f09af`，chunk_id `ba1c38d6-8332-476d-a036-9bf92f1fb644`）：\n\n> 本版本自 2026 年 3 月 1 日起生效，废止日期为无。**2026 年 2 月 28 日及以前发生的事项，按当时的有效版本及审批记录处理；2026 年 3 月 1 日起新提交的考勤与休假事项，统一适用本版本。**\n\n**旧版 v1.3 第 1.3 ",
+      "target_doc": "HR-POL-002",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [],
+      "citation_doc_ids": [],
+      "n_citations": 0,
+      "gold_points": "2026-03-01 起执行 v2.1。"
+    },
+    {
+      "case_id": "QA-DEF-015",
+      "pipeline": "traditional-rag",
+      "answer_type": "版本",
+      "dept": "默认",
+      "failed_metrics": {
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "2026-03-01 起，年假起算标准应以哪份制度版本为准？",
+      "answer": "## 结论\n\n2026-03-01 起，年假起算标准应以 **HR-POL-002《考勤与休假制度》v2.1** 为准。\n\n## 依据\n\n| 版本 | 生效/废止 | 年假起算天数 |\n|---|---|---|\n| HR-POL-002 v2.1 | 生效 2026-03-01，废止日期“无” | **7 天**（每满一个完整司龄年度 +1 天，上限 15 天） |\n| HR-POL-002 v1.3 | 生效 2024-01-01，废止 2026-02-28 | 5 天 |\n\n具体条文：\n\n- **v2.1 第 1.3 条**：本版本自 2026 年 3 月 1 日起生效；2026 年 2",
+      "target_doc": "HR-POL-002",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-POL-002",
+        "HR-POL-003",
+        "HR-POL-005",
+        "HR-PRV-015",
+        "HR-PRV-016"
+      ],
+      "citation_doc_ids": [
+        "HR-FAQ-009",
+        "HR-POL-002"
+      ],
+      "n_citations": 8,
+      "gold_points": "HR-POL-002《考勤与休假制度》v2.1，自 2026-03-01 生效；v1.3 于 2026-02-28 废止。"
+    },
+    {
+      "case_id": "QA-DEF-016",
+      "pipeline": "traditional-rag",
+      "answer_type": "版本",
+      "dept": "默认",
+      "failed_metrics": {
+        "grounded": 0
+      },
+      "prelim": "证据不足",
+      "question": "2026-02-28 之前执行的原年假起算天数是多少，依据哪个版本？",
+      "answer": "**结论：应按 HR-POL-002《考勤与休假制度》v1.3 版本执行，年假起算天数为 5 天。**\n\n依据如下：\n\n1. **《考勤与休假制度》v1.3**（文档 HR-POL-002，`document_id: 01888c37-b23f-468c-897d-e3dbd46612fd`，`chunk_index: 0`，所在的知识源 `team/default-team`）\n   - 文档头标注：生效日期 **2024-01-01**，废止日期 **2026-02-28**。\n   - 第 1.3 条：“本版本自 2024 年 1 月 1 日起生效，至 2026 年 2 月 28 日止…",
+      "target_doc": "HR-POL-002",
+      "target_in_evidence": true,
+      "evidence_doc_ids": [
+        "HR-FAQ-009",
+        "HR-MAN-001",
+        "HR-POL-002"
+      ],
+      "citation_doc_ids": [
+        "HR-FAQ-009",
+        "HR-POL-002"
+      ],
+      "n_citations": 8,
+      "gold_points": "5 天，依据 HR-POL-002《考勤与休假制度》v1.3。"
+    },
+    {
+      "case_id": "QA-SAL-015",
+      "pipeline": "traditional-rag",
+      "answer_type": "版本",
+      "dept": "销售",
+      "failed_metrics": {
+        "retrieval_hit": 0,
+        "evidence_coverage": 0,
+        "version_correct": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "版本选错",
+      "question": "2026-04-01 起产品报价应使用哪份版本，旧版何时废止？",
+      "answer": "我已在销售 FAQ 中找到初步依据，现在再核实报价表本身的版本与废止日期。",
+      "target_doc": "SL-PRICE-001",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-POL-002",
+        "SL-POL-003",
+        "SL-PRC-009"
+      ],
+      "citation_doc_ids": [
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-POL-002",
+        "SL-PRC-009"
+      ],
+      "n_citations": 8,
+      "gold_points": "使用 SL-PRICE-001《产品报价表》v2.0，自 2026-04-01 生效；v1.2 于 2026-03-31 废止。"
+    },
+    {
+      "case_id": "QA-SAL-016",
+      "pipeline": "traditional-rag",
+      "answer_type": "版本",
+      "dept": "销售",
+      "failed_metrics": {
+        "retrieval_hit": 0,
+        "evidence_coverage": 0,
+        "version_correct": 0,
+        "citation_valid": 0,
+        "grounded": 0
+      },
+      "prelim": "版本选错",
+      "question": "2026Q2 订单台账中的订单为什么不能按 v1.2 报价表核价？",
+      "answer": "知识库文档提到了规则，但还没找到「2026Q2 订单台账」表格和 v1.2 报价表本身。我来查一下数据源和表格。",
+      "target_doc": "SL-ORD-010",
+      "target_in_evidence": false,
+      "evidence_doc_ids": [
+        "PR-FEA-003",
+        "PR-LIM-006",
+        "PR-PRD-002",
+        "PR-SPEC-004",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-POL-002",
+        "SL-POL-003",
+        "SL-PRC-009",
+        "SL-PRICE-001",
+        "SL-TRN-011"
+      ],
+      "citation_doc_ids": [
+        "PR-LIM-006",
+        "PR-PRD-002",
+        "SL-CON-005",
+        "SL-CON-006",
+        "SL-FAQ-008",
+        "SL-POL-002",
+        "SL-POL-003",
+        "SL-PRC-009",
+        "SL-TRN-011"
+      ],
+      "n_citations": 16,
+      "gold_points": "因为 Q2 订单使用 v2.0 报价版本，且 v1.2 已于 2026-03-31 废止；应按 SL-PRICE-001 v2.0 的对应产品编码和折扣后价核价。"
+    }
+  ]
+}

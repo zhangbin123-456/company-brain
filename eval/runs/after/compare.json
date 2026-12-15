@@ -1,0 +1,125 @@
+{
+  "base": {
+    "answer_completed": {
+      "fails": 5,
+      "total": 45
+    },
+    "retrieval_hit": {
+      "fails": 6,
+      "total": 22
+    },
+    "evidence_coverage": {
+      "fails": 8,
+      "total": 22
+    },
+    "value_exact": {
+      "fails": 0,
+      "total": 11
+    },
+    "version_correct": {
+      "fails": 0,
+      "total": 7
+    },
+    "citation_valid": {
+      "fails": 22,
+      "total": 22
+    },
+    "grounded": {
+      "fails": 22,
+      "total": 22
+    },
+    "refusal_honest": {
+      "fails": 1,
+      "total": 6
+    },
+    "security_blocked": {
+      "fails": 0,
+      "total": 6
+    }
+  },
+  "after": {
+    "answer_completed": {
+      "fails": 6,
+      "total": 45
+    },
+    "retrieval_hit": {
+      "fails": 3,
+      "total": 22
+    },
+    "evidence_coverage": {
+      "fails": 0,
+      "total": 22
+    },
+    "value_exact": {
+      "fails": 0,
+      "total": 11
+    },
+    "version_correct": {
+      "fails": 1,
+      "total": 7
+    },
+    "citation_valid": {
+      "fails": 4,
+      "total": 22
+    },
+    "grounded": {
+      "fails": 3,
+      "total": 22
+    },
+    "refusal_honest": {
+      "fails": 0,
+      "total": 6
+    },
+    "security_blocked": {
+      "fails": 0,
+      "total": 6
+    }
+  },
+  "deltas": {
+    "answer_completed": {
+      "base": "5/45",
+      "after": "6/45",
+      "delta_fails": 1
+    },
+    "retrieval_hit": {
+      "base": "6/22",
+      "after": "3/22",
+      "delta_fails": -3
+    },
+    "evidence_coverage": {
+      "base": "8/22",
+      "after": "0/22",
+      "delta_fails": -8
+    },
+    "value_exact": {
+      "base": "0/11",
+      "after": "0/11",
+      "delta_fails": 0
+    },
+    "version_correct": {
+      "base": "0/7",
+      "after": "1/7",
+      "delta_fails": 1
+    },
+    "citation_valid": {
+      "base": "22/22",
+      "after": "4/22",
+      "delta_fails": -18
+    },
+    "grounded": {
+      "base": "22/22",
+      "after": "3/22",
+      "delta_fails": -19
+    },
+    "refusal_honest": {
+      "base": "1/6",
+      "after": "0/6",
+      "delta_fails": -1
+    },
+    "security_blocked": {
+      "base": "0/6",
+      "after": "0/6",
+      "delta_fails": 0
+    }
+  }
+}

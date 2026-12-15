@@ -1,0 +1,87 @@
+{
+  "generated_at": "2026-12-15",
+  "eval_now": "2026-12-14T00:00:00+08:00",
+  "计量方法说明": "平台 token_usage 字段为空（agent-gateway 未捕获 deepseek 用量），无法精确按 token 记账。本报告数字来自：①代码阅读（file:line 取证）；②容器日志计数（graph-rag 当前日志窗口=最后一轮 S1 入库 + S2 冒烟）；③S2 冒烟 10 例的实测工具调用/答案长度（retrieval_evidence 含 run 详情合并条目，调用数偏高约 2 倍，已按 SSE 实测修正）。金额换算无官方单价可依，建议用账单校准：S2 前后账单差 ÷ 用例数 ≈ 单例费用（用户实测 0.3–0.6 元/例）。",
+  "关键回答": {
+    "评测时是否每次都重新 ainsert 语料": "否。入库只在 S1 执行一次（eval/scripts/s1_ingest.py），评测运行（QA / retrieval-only / 裁判）只调用检索与问答接口，不重建图、不重新 ainsert。建图成本是固定成本，不随题量变化；后续 S5 回归复用同一图。"
+  },
+  "segments": {
+    "ingest_建图": {
+      "随题量变化": false,
+      "graph_md_文本抽取": {
+        "llm_calls": 108,
+        "tokens_est": "每 chunk 约 1–2K input（抽取实体/关系），总约 10–20 万 tokens",
+        "依据": "graph-rag 容器日志 'LLM cache saving: default:extract' 108 次（最后一轮 S1）；29 份 md × 平均 3.7 chunk/文件"
+      },
+      "graph_结构化直灌_csv_xlsx": {
+        "llm_calls": 0,
+        "说明": "11 份 csv/xlsx 走 ainsert_custom_kg 直灌，不过 LLM（csv_kg.py）"
+      },
+      "graph_embedding": {
+        "calls_est": "约 150–200 次",
+        "依据": "日志 entities flush 68 次 + relationships/chunks flush（每批 ≤10 向量）；实体+关系+chunk 三类向量化"
+      },
+      "traditional_embedding": {
+        "calls_est": "按 chunk 批量（40 份文件切块后批量向量化，具体批次数未逐条留痕）",
+        "依据": "documents.py 嵌入写入路径；仅入库时发生"
+      },
+      "mineru_pdf": {
+        "calls": 6,
+        "说明": "6 份 PDF 走 MinerU 外部解析 API（独立计费项，非 LLM）"
+      },
+      "是否重复执行": {
+        "是": true,
+        "全量入库轮数": 3,
+        "浪费说明": "S1 因模块缺陷（graph xlsx latin-1 NUL 崩溃 / 元数据头不识别 / traditional csv Sniffer 崩溃）全量重跑 2 轮，第 3 轮为最终轮。建图 LLM/embedding 成本 ×3，其中 2/3 为缺陷导致的浪费。修复后评测流程不会再触发重建。"
+      }
+    },
+    "检索": {
+      "随题量变化": true,
+      "traditional_search": {
+        "query_embedding_per_call": 1,
+        "依据": "traditional_rag/core/search.py:157 embed_texts([query])——每次检索调用嵌入查询一次"
+      },
+      "graph_search": {
+        "query_embedding_per_call": 1,
+        "依据": "LightRAG 查询向量化（模块内嵌）"
+      },
+      "实测每例工具调用数_S2冒烟": {
+        "traditional": "SSE 实测 2–11 次（均值约 5；QA-SAL-007 最贵 11 次），其中检索类工具每次产生 1 次 query embedding",
+        "graph": "SSE 实测 3–4 次"
+      },
+      "retrieval_only模式": {
+        "每例每链路调用": "1–2 次检索接口调用",
+        "说明": "无 LLM 生成，仅 query embedding 成本，用于快速跑检索层指标"
+      }
+    },
+    "生成": {
+      "随题量变化": true,
+      "每例LLM调用次数": "agent 模型轮次 2–4（含工具调用前的思考轮与最终回答轮）",
+      "实测代理_S2冒烟": {
+        "traditional": "答案平均 830 字；工具结果上下文最大例 24 条（含 run 详情合并条目，SSE 实际 11 条）",
+        "graph": "答案平均 570 字；工具调用 4 次/例"
+      },
+      "tokens说明": "平台 token_usage 为空，input tokens ≈ 工具结果 + 会话历史（无法精确计量）；output ≈ 答案长度。S2 冒烟 10 例账单差约 6 元（用户观测，含调试期额外运行）。"
+    },
+    "裁判": {
+      "随题量变化": true,
+      "确定性裁判": {
+        "llm_calls": 0,
+        "指标": ["retrieval_hit", "citation_valid", "value_exact", "version_correct", "security_blocked", "answer_completed", "refusal_honest"],
+        "说明": "补丁第二步后 refusal_honest 亦为确定性（否定结论词 + 依据引用 + 显著数字 ⊆ 证据），不得用 LLM"
+      },
+      "LLM裁判": {
+        "指标": ["grounded", "evidence_coverage"],
+        "每适用例调用次数": 2,
+        "适用题型": "事实 / 关系 / 版本（拒答、数值、安全不适用）",
+        "subset30_估计调用次数": "单轮 18 题/链路 × 2 链路 × 2 次 = 72；多轮 3 组适用轮次约 8 轮 × 2 链路 × 2 次 = 32；合计约 100–110 次",
+        "每次tokens_est": "约 0.8–1.5K（证据文本截断 12K 上限）",
+        "说明": "裁判输入为已落盘的 run.jsonl，可反复运行不重新生成答案；可放空闲时段执行"
+      }
+    }
+  },
+  "随题量变化汇总": {
+    "固定成本（不随题量）": ["ingest/建图（已完成，不再重复）", "freeze.json 生成", "报告聚合"],
+    "线性成本（随题量）": ["检索 query embedding（每检索调用 1 次）", "生成（每例 2–4 轮 LLM）", "LLM 裁判（每适用例 2 次）"]
+  }
+}

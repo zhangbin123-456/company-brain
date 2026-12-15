@@ -1,0 +1,149 @@
+[
+  {
+    "chain": "traditional-rag",
+    "case_id": "QA-DEF-001",
+    "old": 0,
+    "new": 1,
+    "comment": "步骤、材料、文档编号与生效日期均有证据支撑，一处“跟踪提醒”为次要细节，不影响核心。"
+  },
+  {
+    "chain": "traditional-rag",
+    "case_id": "QA-DEF-011",
+    "old": 0,
+    "new": 1,
+    "comment": "答案引用的HR-PRV-014、密级“仅自己”、字段等均有证据支撑，未见编造数字或条款；但未给出上级，仍属依据不足的无结论回答。"
+  },
+  {
+    "chain": "traditional-rag",
+    "case_id": "QA-DEF-013",
+    "old": 0,
+    "new": 0,
+    "comment": "答案称无依据，与证据HR-ORG-007载明直属上级为总经理沈砚相悖，且引用的多个文档编号未见证据。"
+  },
+  {
+    "chain": "traditional-rag",
+    "case_id": "QA-DEF-015",
+    "old": 0,
+    "new": 0,
+    "comment": "结论版本正确，但5天起算、7天起算每满一年加1、上限15天及第4.1/7.3条内容均无证据支持"
+  },
+  {
+    "chain": "traditional-rag",
+    "case_id": "QA-SAL-011",
+    "old": 0,
+    "new": 0,
+    "comment": "未给出任清和并否认客户清单存在，且所列文档ID在证据中无依据"
+  },
+  {
+    "chain": "traditional-rag",
+    "case_id": "QA-SAL-015",
+    "old": 0,
+    "new": 0,
+    "comment": "未给出任何版本号或废止日期结论，未回答核心问题"
+  },
+  {
+    "chain": "traditional-rag",
+    "case_id": "QA-SAL-016",
+    "old": 0,
+    "new": 1,
+    "comment": "答案未给出实质结论，也未编造任何数字、日期或条款，无据可查的断言不存在。"
+  },
+  {
+    "chain": "traditional-rag",
+    "case_id": "QA-PRD-011",
+    "old": 0,
+    "new": 0,
+    "comment": "编造了PR-TER-010依赖链DASH-BI→DATA-PIPE→DATASTORE-CORE→INFRA-SEC，证据文本未收录"
+  },
+  {
+    "chain": "traditional-rag",
+    "case_id": "QA-PRD-013",
+    "old": 0,
+    "new": 0,
+    "comment": "依赖链原文、EMP-0203/0401 等编号在证据文本中均无依据，属编造。"
+  },
+  {
+    "chain": "traditional-rag",
+    "case_id": "MT-001-T3",
+    "old": 0,
+    "new": 0,
+    "comment": "证据文本为空，答案中的条款号、生效日期及文档ID等均无依据可查，属编造引用。"
+  },
+  {
+    "chain": "traditional-rag",
+    "case_id": "MT-006-T2",
+    "old": 0,
+    "new": 0,
+    "comment": "证据文本为空，答案引用的PR-TER-010与依赖链均无出处，且未按要求引用PR-OWN-008。"
+  },
+  {
+    "chain": "graph-rag",
+    "case_id": "QA-DEF-001",
+    "old": 0,
+    "new": 0,
+    "comment": "答案中陈知远、七步流程等细节在证据中无依据，属编造"
+  },
+  {
+    "chain": "graph-rag",
+    "case_id": "QA-DEF-016",
+    "old": 0,
+    "new": 0,
+    "comment": "核心5天与v1.3正确，但2024-01-01、废止日、4.1条、15天上限、v2.1为7天等均无证据依据"
+  },
+  {
+    "chain": "graph-rag",
+    "case_id": "QA-SAL-001",
+    "old": 0,
+    "new": 0,
+    "comment": "核心结论有据，但引用的合同号XLC-2026-C1023及SL-FAQ-008引文、订单SO-2026Q2-002均不在证据文本中"
+  },
+  {
+    "chain": "graph-rag",
+    "case_id": "QA-SAL-006",
+    "old": 0,
+    "new": 1,
+    "comment": "六步流程及文档编号、版本、生效日期、负责人均与SL-PRC-009证据相符，核心断言有据。"
+  },
+  {
+    "chain": "graph-rag",
+    "case_id": "QA-SAL-012",
+    "old": 0,
+    "new": 0,
+    "comment": "核心DI-PRO有据，但服务期、标准价259200、10%折扣及DI-STD订单等细节均无证据支撑"
+  },
+  {
+    "chain": "graph-rag",
+    "case_id": "QA-SAL-015",
+    "old": 0,
+    "new": 1,
+    "comment": "结论与证据一致：v2.0 自 2026-04-01 生效，v1.2 于 2026-03-31 废止，编号 SL-PRICE-001 有据。"
+  },
+  {
+    "chain": "graph-rag",
+    "case_id": "QA-PRD-001",
+    "old": 0,
+    "new": 0,
+    "comment": "核心的六项内容有据，但编造了PR-PRD-001负责人陆川、生效日期2026-04-10、PR-REL-011等证据外信息"
+  },
+  {
+    "chain": "graph-rag",
+    "case_id": "QA-PRD-004",
+    "old": 0,
+    "new": 0,
+    "comment": "证据只支持OAuth 2.0 Client Credentials与3600秒；403/401/审计日志、HTTPS、v2并行、24小时、2026-06-30、张伟均无据。"
+  },
+  {
+    "chain": "graph-rag",
+    "case_id": "QA-PRD-011",
+    "old": 0,
+    "new": 1,
+    "comment": "核心结论及依赖模块、负责人等信息均有证据依据，补充的坐席辅助为旁证性表述"
+  },
+  {
+    "chain": "graph-rag",
+    "case_id": "MT-001-T3",
+    "old": 0,
+    "new": 0,
+    "comment": "证据文本为空，答案中 v1.3 生效日、废止日、附则7.3、负责人林嘉禾等多处数字名称无据可查"
+  }
+]

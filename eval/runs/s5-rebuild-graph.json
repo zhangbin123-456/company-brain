@@ -1,0 +1,49 @@
+{
+  "phase": "s5_graph_rebuild",
+  "deleted_sources": [
+    {
+      "id": "b4d2ad6d-3d11-42e6-b70d-6d6e0bed504b",
+      "kind": "private",
+      "http": 200
+    },
+    {
+      "id": "36c6918d-7ebd-4c74-a607-0b213cc5bfa4",
+      "kind": "private",
+      "http": 200
+    },
+    {
+      "id": "0ac9c6a8-246f-4e9f-a7b9-1605f46ed212",
+      "kind": "private",
+      "http": 200
+    },
+    {
+      "id": "adf00a28-1e10-4050-80df-832c9d551f6d",
+      "kind": "public",
+      "http": 200
+    },
+    {
+      "id": "b892972c-0707-4910-92c6-21e4d6d52f9b",
+      "kind": "team",
+      "http": 200
+    },
+    {
+      "id": "123cb0b0-b9b1-4092-b603-cfb85cfd7da3",
+      "kind": "team",
+      "http": 200
+    },
+    {
+      "id": "cc58f69e-da2d-455a-b385-685ebf86d001",
+      "kind": "team",
+      "http": 200
+    }
+  ],
+  "summary": {
+    "graph": {
+      "ready": 40,
+      "failed": 0,
+      "total": 40
+    }
+  },
+  "failed": [],
+  "duration_seconds": 1275.6
+}

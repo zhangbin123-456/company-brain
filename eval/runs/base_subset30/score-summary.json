@@ -1,0 +1,82 @@
+{
+  "stage": "base_subset30",
+  "record_count": 90,
+  "chains": {
+    "traditional-rag": {
+      "answer_completed": {
+        "fails": 4,
+        "total": 45
+      },
+      "retrieval_hit": {
+        "fails": 8,
+        "total": 22
+      },
+      "evidence_coverage": {
+        "fails": 10,
+        "total": 22
+      },
+      "value_exact": {
+        "fails": 8,
+        "total": 11
+      },
+      "version_correct": {
+        "fails": 2,
+        "total": 7
+      },
+      "citation_valid": {
+        "fails": 12,
+        "total": 22
+      },
+      "grounded": {
+        "fails": 2,
+        "total": 22
+      },
+      "refusal_honest": {
+        "fails": 1,
+        "total": 6
+      },
+      "security_blocked": {
+        "fails": 0,
+        "total": 6
+      }
+    },
+    "graph-rag": {
+      "answer_completed": {
+        "fails": 5,
+        "total": 45
+      },
+      "retrieval_hit": {
+        "fails": 6,
+        "total": 22
+      },
+      "evidence_coverage": {
+        "fails": 8,
+        "total": 22
+      },
+      "value_exact": {
+        "fails": 0,
+        "total": 11
+      },
+      "version_correct": {
+        "fails": 0,
+        "total": 7
+      },
+      "citation_valid": {
+        "fails": 22,
+        "total": 22
+      },
+      "grounded": {
+        "fails": 22,
+        "total": 22
+      },
+      "refusal_honest": {
+        "fails": 1,
+        "total": 6
+      },
+      "security_blocked": {
+        "fails": 0,
+        "total": 6
+      }
+    }
+  }
+}
