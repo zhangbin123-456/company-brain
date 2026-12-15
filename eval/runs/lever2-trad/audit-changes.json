@@ -1,0 +1,8 @@
+[
+  {
+    "case_id": "QA-DEF-015",
+    "metric": "grounded",
+    "old": 0,
+    "new": 1
+  }
+]

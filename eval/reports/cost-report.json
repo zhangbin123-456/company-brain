@@ -67,21 +67,48 @@
       "随题量变化": true,
       "确定性裁判": {
         "llm_calls": 0,
-        "指标": ["retrieval_hit", "citation_valid", "value_exact", "version_correct", "security_blocked", "answer_completed", "refusal_honest"],
+        "指标": [
+          "retrieval_hit",
+          "citation_valid",
+          "value_exact",
+          "version_correct",
+          "security_blocked",
+          "answer_completed",
+          "refusal_honest"
+        ],
         "说明": "补丁第二步后 refusal_honest 亦为确定性（否定结论词 + 依据引用 + 显著数字 ⊆ 证据），不得用 LLM"
       },
       "LLM裁判": {
-        "指标": ["grounded", "evidence_coverage"],
+        "指标": [
+          "grounded",
+          "evidence_coverage"
+        ],
         "每适用例调用次数": 2,
         "适用题型": "事实 / 关系 / 版本（拒答、数值、安全不适用）",
         "subset30_估计调用次数": "单轮 18 题/链路 × 2 链路 × 2 次 = 72；多轮 3 组适用轮次约 8 轮 × 2 链路 × 2 次 = 32；合计约 100–110 次",
         "每次tokens_est": "约 0.8–1.5K（证据文本截断 12K 上限）",
         "说明": "裁判输入为已落盘的 run.jsonl，可反复运行不重新生成答案；可放空闲时段执行"
       }
+    },
+    "杠杆2_回归": {
+      "时间": "2026-12-15",
+      "范围": "traditional-rag 45 例实跑（--no-cache）+ LLM 裁判约 90 次 + 11 份 csv/xlsx 重灌逐行 embedding",
+      "llm_calls_est": "agent 45 例（每例多轮工具调用）+ 裁判约 90 次",
+      "金额_est": "约 14–27 元（按 0.3–0.6 元/例校准口径；精确值以账单为准）",
+      "embedding": "11 份表格文档约 150 行 chunk 向量化，成本可忽略",
+      "依据": "eval/runs/lever2-trad/run.jsonl + scores.jsonl；agent-gateway 未捕获 token 用量，沿用本报告计量方法"
     }
   },
   "随题量变化汇总": {
-    "固定成本（不随题量）": ["ingest/建图（已完成，不再重复）", "freeze.json 生成", "报告聚合"],
-    "线性成本（随题量）": ["检索 query embedding（每检索调用 1 次）", "生成（每例 2–4 轮 LLM）", "LLM 裁判（每适用例 2 次）"]
+    "固定成本（不随题量）": [
+      "ingest/建图（已完成，不再重复）",
+      "freeze.json 生成",
+      "报告聚合"
+    ],
+    "线性成本（随题量）": [
+      "检索 query embedding（每检索调用 1 次）",
+      "生成（每例 2–4 轮 LLM）",
+      "LLM 裁判（每适用例 2 次）"
+    ]
   }
 }

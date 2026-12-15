@@ -171,15 +171,16 @@ async def list_document_chunks_route(document_id: str, user: UserContext = Depen
     try:
         document = await get_readable_document(user, document_id)
         chunks = list_document_chunks(document.id)
-        if chunks:
-            return {"chunks": [to_public_chunk(chunk) for chunk in chunks]}
-        # CSV/XLSX 无文本 chunk(行数据在 traditional_tables/_rows)，把表格行渲染为 chunk 式条目预览
+        # CSV/XLSX：行数据在 traditional_tables/_rows；逐行 chunk（杠杆 2）写入后 chunks 非空，
+        # tables 结构化载荷始终返回，供平台预览弹层以表格样式渲染。
         if document.file_type in {"csv", "xlsx"}:
             tables = list_readable_tables(user, document.id)
             return {
-                "chunks": build_table_row_chunks(tables),
+                "chunks": [to_public_chunk(chunk) for chunk in chunks] if chunks else build_table_row_chunks(tables),
                 "tables": build_table_preview(tables),
             }
+        if chunks:
+            return {"chunks": [to_public_chunk(chunk) for chunk in chunks]}
         return {"chunks": []}
     except Exception as error:
         raise_http_error(error)

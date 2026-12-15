@@ -723,6 +723,7 @@ def complete_upload_job(job_id: str) -> TraditionalJob | None:
 
     if document.file_type in {"csv", "xlsx"}:
         try:
+            from traditional_rag.core.chunks import build_table_chunks_and_embeddings
             from traditional_rag.core.tables import build_tables
 
             _mark_processing(job_id, "parsing", "table_extracting")
@@ -732,6 +733,20 @@ def complete_upload_job(job_id: str) -> TraditionalJob | None:
                 file_type=document.file_type,
                 storage_path=document.storage_path,
             )
+            # 杠杆 2：逐行 chunk 化写入检索索引（行级数据可被向量/全文检索命中）
+            _mark_processing(job_id, "embedding", "table_embedding")
+            chunk_result = build_table_chunks_and_embeddings(
+                document_id=document.id,
+                source_id=document.source_id,
+                tables=result.tables,
+                uploaded_by=document.uploaded_by,
+            )
+            if chunk_result.chunk_count == 0:
+                return _mark_job_failed(
+                    job_id,
+                    document.id,
+                    TraditionalRagError("表格行切片产出 0 chunk，文档无可检索内容", "empty_chunks"),
+                )
             return _mark_table_ready(
                 job_id,
                 document,
@@ -739,6 +754,9 @@ def complete_upload_job(job_id: str) -> TraditionalJob | None:
                     "parser": result.parser_metadata,
                     "table_count": result.table_count,
                     "row_count": result.row_count,
+                    "chunk_count": chunk_result.chunk_count,
+                    "embedding_model": chunk_result.embedding_model,
+                    "embedding_dimensions": chunk_result.embedding_dimensions,
                 },
                 "table_indexed",
             )

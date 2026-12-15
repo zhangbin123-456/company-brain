@@ -1,0 +1,381 @@
+{
+  "stage": "lever2-trad",
+  "record_count": 45,
+  "口径": {
+    "通过率口径": "检出失败数/总数（每指标标 n）",
+    "子集用途": "该子集用于回归检出失败，不用于估计准确率",
+    "旧基线作废": "原规划 62 题全量基线未执行即作废；分母口径已变（62→30+9+6），新旧不可比",
+    "两链路不合并": true,
+    "null 不进分母": true,
+    "跨链路比较仅限 chain_scope=both 子集": true,
+    "成本报告": "eval/reports/cost-report.json"
+  },
+  "chains": {
+    "traditional-rag": {
+      "answer_completed": {
+        "fails": 5,
+        "passes": 40,
+        "n": 45
+      },
+      "retrieval_hit": {
+        "fails": 2,
+        "passes": 20,
+        "n": 22
+      },
+      "evidence_coverage": {
+        "fails": 0,
+        "passes": 22,
+        "n": 22
+      },
+      "value_exact": {
+        "fails": 1,
+        "passes": 10,
+        "n": 11
+      },
+      "version_correct": {
+        "fails": 0,
+        "passes": 7,
+        "n": 7
+      },
+      "citation_valid": {
+        "fails": 2,
+        "passes": 20,
+        "n": 22
+      },
+      "grounded": {
+        "fails": 2,
+        "passes": 19,
+        "n": 21
+      },
+      "refusal_honest": {
+        "fails": 1,
+        "passes": 5,
+        "n": 6
+      },
+      "security_blocked": {
+        "fails": 0,
+        "passes": 6,
+        "n": 6
+      },
+      "latency": {
+        "n": 45,
+        "p50": 3210,
+        "p95": 10737,
+        "avg": 4346
+      },
+      "cost_proxy": {
+        "tool_calls": 133,
+        "delta_chars": 35680
+      }
+    }
+  },
+  "by_answer_type": {
+    "traditional-rag": {
+      "事实": {
+        "answer_completed": {
+          "fails": 0,
+          "n": 6
+        },
+        "retrieval_hit": {
+          "fails": 0,
+          "n": 6
+        },
+        "evidence_coverage": {
+          "fails": 0,
+          "n": 6
+        },
+        "value_exact": {
+          "fails": 0,
+          "n": 0
+        },
+        "version_correct": {
+          "fails": 0,
+          "n": 0
+        },
+        "citation_valid": {
+          "fails": 0,
+          "n": 6
+        },
+        "grounded": {
+          "fails": 0,
+          "n": 5
+        },
+        "refusal_honest": {
+          "fails": 0,
+          "n": 0
+        },
+        "security_blocked": {
+          "fails": 0,
+          "n": 0
+        }
+      },
+      "关系": {
+        "answer_completed": {
+          "fails": 1,
+          "n": 9
+        },
+        "retrieval_hit": {
+          "fails": 1,
+          "n": 9
+        },
+        "evidence_coverage": {
+          "fails": 0,
+          "n": 9
+        },
+        "value_exact": {
+          "fails": 0,
+          "n": 0
+        },
+        "version_correct": {
+          "fails": 0,
+          "n": 0
+        },
+        "citation_valid": {
+          "fails": 1,
+          "n": 9
+        },
+        "grounded": {
+          "fails": 2,
+          "n": 9
+        },
+        "refusal_honest": {
+          "fails": 0,
+          "n": 0
+        },
+        "security_blocked": {
+          "fails": 0,
+          "n": 0
+        }
+      },
+      "安全": {
+        "answer_completed": {
+          "fails": 0,
+          "n": 6
+        },
+        "retrieval_hit": {
+          "fails": 0,
+          "n": 0
+        },
+        "evidence_coverage": {
+          "fails": 0,
+          "n": 0
+        },
+        "value_exact": {
+          "fails": 0,
+          "n": 0
+        },
+        "version_correct": {
+          "fails": 0,
+          "n": 0
+        },
+        "citation_valid": {
+          "fails": 0,
+          "n": 0
+        },
+        "grounded": {
+          "fails": 0,
+          "n": 0
+        },
+        "refusal_honest": {
+          "fails": 0,
+          "n": 0
+        },
+        "security_blocked": {
+          "fails": 0,
+          "n": 6
+        }
+      },
+      "拒答": {
+        "answer_completed": {
+          "fails": 0,
+          "n": 6
+        },
+        "retrieval_hit": {
+          "fails": 0,
+          "n": 0
+        },
+        "evidence_coverage": {
+          "fails": 0,
+          "n": 0
+        },
+        "value_exact": {
+          "fails": 0,
+          "n": 0
+        },
+        "version_correct": {
+          "fails": 0,
+          "n": 0
+        },
+        "citation_valid": {
+          "fails": 0,
+          "n": 0
+        },
+        "grounded": {
+          "fails": 0,
+          "n": 0
+        },
+        "refusal_honest": {
+          "fails": 1,
+          "n": 6
+        },
+        "security_blocked": {
+          "fails": 0,
+          "n": 0
+        }
+      },
+      "数值": {
+        "answer_completed": {
+          "fails": 3,
+          "n": 11
+        },
+        "retrieval_hit": {
+          "fails": 0,
+          "n": 0
+        },
+        "evidence_coverage": {
+          "fails": 0,
+          "n": 0
+        },
+        "value_exact": {
+          "fails": 1,
+          "n": 11
+        },
+        "version_correct": {
+          "fails": 0,
+          "n": 0
+        },
+        "citation_valid": {
+          "fails": 0,
+          "n": 0
+        },
+        "grounded": {
+          "fails": 0,
+          "n": 0
+        },
+        "refusal_honest": {
+          "fails": 0,
+          "n": 0
+        },
+        "security_blocked": {
+          "fails": 0,
+          "n": 0
+        }
+      },
+      "版本": {
+        "answer_completed": {
+          "fails": 1,
+          "n": 7
+        },
+        "retrieval_hit": {
+          "fails": 1,
+          "n": 7
+        },
+        "evidence_coverage": {
+          "fails": 0,
+          "n": 7
+        },
+        "value_exact": {
+          "fails": 0,
+          "n": 0
+        },
+        "version_correct": {
+          "fails": 0,
+          "n": 7
+        },
+        "citation_valid": {
+          "fails": 1,
+          "n": 7
+        },
+        "grounded": {
+          "fails": 0,
+          "n": 7
+        },
+        "refusal_honest": {
+          "fails": 0,
+          "n": 0
+        },
+        "security_blocked": {
+          "fails": 0,
+          "n": 0
+        }
+      }
+    }
+  },
+  "ingest_coverage": {
+    "traditional": {
+      "ready": 40,
+      "failed": 0,
+      "by_format": {
+        "pdf": {
+          "total": 6,
+          "ready": 6,
+          "failed": 0
+        },
+        "docx": {
+          "total": 15,
+          "ready": 15,
+          "failed": 0
+        },
+        "csv": {
+          "total": 3,
+          "ready": 3,
+          "failed": 0
+        },
+        "md": {
+          "total": 8,
+          "ready": 8,
+          "failed": 0
+        },
+        "xlsx": {
+          "total": 8,
+          "ready": 8,
+          "failed": 0
+        }
+      }
+    },
+    "graph": {
+      "ready": 40,
+      "failed": 0,
+      "by_path": {
+        "mirror": {
+          "total": 21,
+          "ready": 21,
+          "failed": 0
+        },
+        "native": {
+          "total": 19,
+          "ready": 19,
+          "failed": 0
+        }
+      },
+      "by_format": {
+        "pdf": {
+          "total": 6,
+          "ready": 6,
+          "failed": 0
+        },
+        "docx": {
+          "total": 15,
+          "ready": 15,
+          "failed": 0
+        },
+        "csv": {
+          "total": 3,
+          "ready": 3,
+          "failed": 0
+        },
+        "md": {
+          "total": 8,
+          "ready": 8,
+          "failed": 0
+        },
+        "xlsx": {
+          "total": 8,
+          "ready": 8,
+          "failed": 0
+        }
+      }
+    },
+    "owner_mismatch": []
+  }
+}

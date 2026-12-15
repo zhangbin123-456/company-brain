@@ -52,6 +52,7 @@ class TableBuildResult:
     table_count: int
     row_count: int
     parser_metadata: dict
+    tables: list[ParsedTable]
 
 
 def map_table(row: dict) -> TraditionalTable:
@@ -408,7 +409,55 @@ def build_tables(
             "structured_row_count": structured_row_count,
             "max_rows": MAX_TABLE_ROWS,
         },
+        tables=parsed_tables,
     )
+
+
+def build_row_chunk_items(tables: list[ParsedTable]) -> list[tuple[str, dict]]:
+    """杠杆 2：表格文档逐行 chunk 化（行级数据进检索索引）。
+
+    - 文档信息表（parser=document_metadata，前导元数据块）合成 1 个 chunk：文档编号/版本/密级等声明行。
+    - 每个数据表每行合成 1 个 chunk：前导声明行 + 该行全部列值。
+      行 chunk 自带前导声明行，保证任意单 chunk 被检索到时证据都带文档编号/版本。
+    - 返回 (chunk_text, metadata) 列表，由 chunks.build_table_chunks_and_embeddings 写库并向量化。
+    """
+    info_lines: list[str] = []
+    for table in tables:
+        if table.metadata.get("parser") != "document_metadata":
+            continue
+        for row in table.rows:
+            key = str(row.get("字段") or "").strip()
+            if key:
+                info_lines.append(f"{key}：{row.get('值') if row.get('值') is not None else ''}")
+    preamble = "\n".join(info_lines)
+
+    items: list[tuple[str, dict]] = []
+    if preamble:
+        items.append((preamble, {"kind": "table_info", "parser": "document_metadata"}))
+    for table_index, table in enumerate(tables):
+        if table.metadata.get("parser") == "document_metadata":
+            continue
+        columns = [column["name"] for column in table.columns if isinstance(column, dict) and isinstance(column.get("name"), str)]
+        if not columns:
+            continue
+        label = table.sheet_name.strip() if table.sheet_name and table.sheet_name.strip() not in {"CSV", ""} else ""
+        for row_index, row in enumerate(table.rows):
+            body = " ｜ ".join(f"{column}：{row.get(column) if row.get(column) is not None else ''}" for column in columns) or "(空行)"
+            if label:
+                body = f"{label}：{body}"
+            items.append(
+                (
+                    f"{preamble}\n{body}" if preamble else body,
+                    {
+                        "kind": "table_row",
+                        "parser": table.metadata.get("parser"),
+                        "sheet_name": table.sheet_name,
+                        "table_index": table_index,
+                        "row_index": row_index,
+                    },
+                )
+            )
+    return items
 
 
 def _column_names(table: TraditionalTable) -> set[str]:

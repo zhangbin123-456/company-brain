@@ -330,38 +330,28 @@ def build_chunks_and_embeddings_from_mineru_markdown(
     )
 
 
-def build_chunks_and_embeddings_from_parsed(
+def _replace_chunks(
     *,
     document_id: str,
     source_id: str,
-    parsed: ParsedDocument,
     uploaded_by: str,
-    max_chars: int | None = None,
-    overlap_chars: int | None = None,
-    chunk_tokens: int = TARGET_TOKENS,
-    overlap_tokens: int = OVERLAP_TOKENS,
+    items: list[tuple[str, dict]],
+    parser_metadata: dict,
 ) -> ChunkBuildResult:
-    # P7-B 分派：默认走字符切分（基线 1200/160）；仅当 get_settings().chunk_token_mode 为真
-    # 且没有 per-document 字符覆盖（max_chars/overlap_chars 都是 None）时才走 token 切分。
-    # per-document 显式传字符参数时永远走字符路径。
-    if (max_chars is None and overlap_chars is None) and get_settings().chunk_token_mode:
-        chunk_items = split_into_chunks_default(parsed, chunk_tokens=chunk_tokens, overlap_tokens=overlap_tokens)
-    else:
-        chunk_items = split_into_chunks(
-            parsed,
-            max_chars=max_chars if max_chars is not None else 1200,
-            overlap_chars=overlap_chars if overlap_chars is not None else 160,
-        )
-    vectors, embedding_model, embedding_dimensions = embed_texts([text for text, _ in chunk_items])
-    if len(vectors) != len(chunk_items):
+    """向量化并整体替换某文档的 traditional_chunks（先删后写）。"""
+    vectors, embedding_model, embedding_dimensions = embed_texts([text for text, _ in items])
+    if len(vectors) != len(items):
         raise TraditionalRagError("Embedding 数量与 chunk 数量不一致", "embedding_error")
 
+    default_parser = parser_metadata.get("parser")
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute("DELETE FROM traditional_chunks WHERE document_id = %s", (document_id,))
-            for index, ((chunk_text, metadata), vector) in enumerate(zip(chunk_items, vectors, strict=True)):
+            for index, ((chunk_text, metadata), vector) in enumerate(zip(items, vectors, strict=True)):
                 chunk_metadata = dict(metadata)
-                chunk_metadata.update({"parser": parsed.metadata.get("parser"), "uploaded_by": uploaded_by})
+                chunk_metadata.update(
+                    {"parser": metadata.get("parser") or default_parser, "uploaded_by": uploaded_by}
+                )
                 cursor.execute(
                     """
                     INSERT INTO traditional_chunks (
@@ -384,9 +374,66 @@ def build_chunks_and_embeddings_from_parsed(
                 )
         connection.commit()
     return ChunkBuildResult(
-        chunk_count=len(chunk_items),
+        chunk_count=len(items),
         embedding_model=embedding_model,
         embedding_dimensions=embedding_dimensions,
+        parser_metadata=parser_metadata,
+    )
+
+
+def build_table_chunks_and_embeddings(
+    *,
+    document_id: str,
+    source_id: str,
+    tables: list,
+    uploaded_by: str,
+) -> ChunkBuildResult:
+    """杠杆 2：表格文档（csv/xlsx）逐行 chunk 化并写入检索索引（向量+全文）。
+
+    tables 为 build_tables 返回的 ParsedTable 列表（含内存行数据），
+    每行一个 chunk、前导元数据（文档编号/版本）合成一个 chunk 并前置到每行 chunk 文本中。
+    """
+    from traditional_rag.core.tables import build_row_chunk_items
+
+    items = build_row_chunk_items(tables)
+    if not items:
+        raise TraditionalRagError("表格未产出可检索行 chunk", "empty_chunks")
+    return _replace_chunks(
+        document_id=document_id,
+        source_id=source_id,
+        uploaded_by=uploaded_by,
+        items=items,
+        parser_metadata={"parser": "table_rows"},
+    )
+
+
+def build_chunks_and_embeddings_from_parsed(
+    *,
+    document_id: str,
+    source_id: str,
+    parsed: ParsedDocument,
+    uploaded_by: str,
+    max_chars: int | None = None,
+    overlap_chars: int | None = None,
+    chunk_tokens: int = TARGET_TOKENS,
+    overlap_tokens: int = OVERLAP_TOKENS,
+) -> ChunkBuildResult:
+    # P7-B 分派：默认走字符切分（基线 1200/160）；仅当 get_settings().chunk_token_mode 为真
+    # 且没有 per-document 字符覆盖（max_chars/overlap_chars 都是 None）时才走 token 切分。
+    # per-document 显式传字符参数时永远走字符路径。
+    if (max_chars is None and overlap_chars is None) and get_settings().chunk_token_mode:
+        chunk_items = split_into_chunks_default(parsed, chunk_tokens=chunk_tokens, overlap_tokens=overlap_tokens)
+    else:
+        chunk_items = split_into_chunks(
+            parsed,
+            max_chars=max_chars if max_chars is not None else 1200,
+            overlap_chars=overlap_chars if overlap_chars is not None else 160,
+        )
+    return _replace_chunks(
+        document_id=document_id,
+        source_id=source_id,
+        uploaded_by=uploaded_by,
+        items=chunk_items,
         parser_metadata=parsed.metadata,
     )
 
