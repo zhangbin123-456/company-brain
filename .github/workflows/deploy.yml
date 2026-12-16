@@ -18,7 +18,8 @@ jobs:
           host: ${{ secrets.SERVER_IP }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          source: "./*"
+              # 使用 "*,!.git" 来排除 .git 目录
+          source: "*,!.git"
           target: ${{ secrets.APP_DIR }}
           overwrite: true
           # 保留服务器上的 .env 和 git 目录不覆盖
