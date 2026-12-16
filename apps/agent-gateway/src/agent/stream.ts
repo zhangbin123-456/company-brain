@@ -34,6 +34,7 @@ import { buildAgentSystemPrompt } from './prompt';
 import { createShortTermMemoryMiddleware, type ProvenanceFilterFn } from './short-term-memory';
 import { createSummarizerMiddleware } from './summarizer';
 import { acquireThreadLock } from './thread-lock';
+import { RunUsageAccumulator, usageFromMessageFinishEvent } from './usage-meter';
 import { resolveStoreUser } from './user-context';
 import type { GlobalChatCitation } from '@ff/platform/platform-store';
 
@@ -287,6 +288,8 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
     // P36c 阶段3：同 thread_id 并发串行化的释放函数（try 外声明，finally 才能访问）。
     let releaseThreadLock: (() => void) | null = null;
     const activeToolNames = new Map<string, string>();
+    // 成本计量：聚合本 run 全部模型调用（含 middleware 内部调用）的 usage，落库 token_usage。
+    const runUsage = new RunUsageAccumulator();
     // T4：global profile 复合检索工具产出的 citations 存到 run 级闭包，events 收尾读出注入 message_completed。
     let globalCitationsSink: GlobalKnowledgeCitationsSink | null = null;
     // P52 §六阶段3（3B）：run 级路由决策聚合 sink——与 globalCitationsSink 并列，routingDecisionPromise
@@ -416,6 +419,9 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
         if (typeof checkpointId === 'string') latestCheckpointId = checkpointId;
 
         const rawData = rawEvent?.params?.data;
+        // 成本计量：message-finish 事件携带该次模型调用的 usage_metadata（v3 协议，见 usage-meter.ts）。
+        // 流式需 AGENT_STREAM_USAGE=true 才有 usage；无捕获时保持 token_usage 原状，不估算。
+        runUsage.add(usageFromMessageFinishEvent(rawData));
         if (rawEvent?.method === 'tools' && rawData?.event === 'tool-started') {
           if (rawData.tool_call_id && rawData.tool_name) activeToolNames.set(rawData.tool_call_id, rawData.tool_name);
           await createAgentToolCall({
@@ -481,6 +487,8 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
         status: 'completed',
         lastEventSeq: lastSeq,
         latestCheckpointId,
+        // 成本计量：完成态落聚合后的真实 token 用量；无捕获时为 undefined（列保持 '{}'）。
+        tokenUsage: runUsage.snapshot() ?? undefined,
         outputMessageId: finalMessage.id,
         finishedAt: new Date(),
         // P36d 阶段1a（D-P36d-1 ②断流补落依赖）：run 完成时（finally 前）落 agent_runs 持久列——
@@ -519,6 +527,8 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
         status: aborted ? 'cancelled' : 'failed',
         lastEventSeq: lastSeq,
         latestCheckpointId,
+        // 失败/取消的 run 同样落部分用量：模型调用已发生、费用已产生。
+        tokenUsage: runUsage.snapshot() ?? undefined,
         error: aborted ? { message: 'Agent stream aborted' } : { message: error instanceof Error ? error.message : String(error) },
         finishedAt: new Date(),
       }).catch(() => undefined);

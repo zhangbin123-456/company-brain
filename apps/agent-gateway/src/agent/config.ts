@@ -52,7 +52,9 @@ export function getAgentModelConfig(env: NodeJS.ProcessEnv = process.env): Agent
     apiKey: readRequiredEnv(env, 'AGENT_API_KEY'),
     model: readRequiredEnv(env, 'AGENT_MODEL'),
     temperature: readTemperature(env),
-    // OpenAI-compatible proxy / router 常不支持 stream_options；默认关闭 usage streaming。
+    // usage streaming（stream_options.include_usage）是成本计量第一步的数据来源：开启后每次
+    // 流式模型调用的 usage_metadata 才随最终 chunk 返回并汇入 token_usage。直连 DeepSeek 支持；
+    // 经不支持该参数的 OpenAI-compatible proxy / router 转发时用 AGENT_STREAM_USAGE=false 关闭。
     streamUsage: env.AGENT_STREAM_USAGE === 'true',
   };
 }

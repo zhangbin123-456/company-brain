@@ -174,7 +174,9 @@ services:
       AGENT_API_KEY: ${AGENT_API_KEY:?set AGENT_API_KEY}
       AGENT_MODEL: ${AGENT_MODEL:?set AGENT_MODEL}
       AGENT_TEMPERATURE: ${AGENT_TEMPERATURE:-0}
-      AGENT_STREAM_USAGE: ${AGENT_STREAM_USAGE:-false}
+      # 成本计量：开启后流式调用的 usage_metadata 随最终 chunk 返回，聚合落 agent_runs.token_usage。
+      # 经不支持 stream_options 的代理转发时在 .env 设 AGENT_STREAM_USAGE=false 关闭。
+      AGENT_STREAM_USAGE: ${AGENT_STREAM_USAGE:-true}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-qwen/qwen3-embedding-8b}
       EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1024}
       # 全域问答 rerank：与 web 服务同源变量（.env 提供）。缺省时平台层退化为 LLM 裁判 fallback
