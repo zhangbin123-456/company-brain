@@ -174,6 +174,10 @@ services:
       AGENT_API_KEY: ${AGENT_API_KEY:?set AGENT_API_KEY}
       AGENT_MODEL: ${AGENT_MODEL:?set AGENT_MODEL}
       AGENT_TEMPERATURE: ${AGENT_TEMPERATURE:-0}
+      # 输出预算（max_tokens，reasoning + 正文共用一个上限）：无上限时推理模型 reasoning 可失控
+      # 膨胀；2560 ≈ reasoning 数百 + 正文 1500–1800（评测答案平均 830 字实测）留有余量。
+      # 截断情况落 token_usage.budget_truncated_calls（finish_reason='length'），评测可见。
+      AGENT_MAX_TOKENS: ${AGENT_MAX_TOKENS:-2560}
       # 成本计量：开启后流式调用的 usage_metadata 随最终 chunk 返回，聚合落 agent_runs.token_usage。
       # 经不支持 stream_options 的代理转发时在 .env 设 AGENT_STREAM_USAGE=false 关闭。
       AGENT_STREAM_USAGE: ${AGENT_STREAM_USAGE:-true}

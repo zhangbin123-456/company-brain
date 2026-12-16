@@ -62,12 +62,28 @@ export function usageFromMessageFinishEvent(rawData: unknown): Record<string, un
 }
 
 /**
- * run 级累加器：同一个 run 内出现多少次带 usage 的模型调用就加多少次。
- * snapshot() 在无任何捕获时返回 null，调用方据此保持 token_usage 原状。
+ * 从 message-finish 事件的 responseMetadata 里取 finish_reason；非该事件或缺失时返回 null。
+ * finish_reason === 'length' 表示本次模型调用触达 max_tokens 输出预算（reasoning + 正文），
+ * 由累加器记为 budget_truncated_calls——评测据此区分"预算截断"与"模型行为"。
+ */
+export function finishReasonFromMessageFinishEvent(rawData: unknown): string | null {
+  if (typeof rawData !== 'object' || rawData === null) return null;
+  const data = rawData as { event?: unknown; responseMetadata?: { finish_reason?: unknown } };
+  if (data.event !== 'message-finish') return null;
+  return typeof data.responseMetadata?.finish_reason === 'string'
+    ? data.responseMetadata.finish_reason
+    : null;
+}
+
+/**
+ * run 级累加器：同一个 run 内出现多少次带 usage 的模型调用就加多少次；
+ * 触达输出预算（finish_reason='length'）的调用单独计数。snapshot() 在无任何捕获时
+ * 返回 null，调用方据此保持 token_usage 原状。
  */
 export class RunUsageAccumulator {
   private merged: Record<string, unknown> = {};
   private modelCalls = 0;
+  private truncatedCalls = 0;
 
   add(usage: unknown): void {
     if (!isUsageLike(usage)) return;
@@ -75,8 +91,17 @@ export class RunUsageAccumulator {
     this.modelCalls += 1;
   }
 
+  markBudgetTruncated(): void {
+    this.truncatedCalls += 1;
+  }
+
   snapshot(): Record<string, unknown> | null {
     if (this.modelCalls === 0) return null;
-    return { ...this.merged, model_calls: this.modelCalls };
+    return {
+      ...this.merged,
+      model_calls: this.modelCalls,
+      // 只记录非零计数，保持 token_usage 精简；缺失即视为 0。
+      ...(this.truncatedCalls > 0 ? { budget_truncated_calls: this.truncatedCalls } : {}),
+    };
   }
 }

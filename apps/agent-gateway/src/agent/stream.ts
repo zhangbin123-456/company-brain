@@ -34,7 +34,11 @@ import { buildAgentSystemPrompt } from './prompt';
 import { createShortTermMemoryMiddleware, type ProvenanceFilterFn } from './short-term-memory';
 import { createSummarizerMiddleware } from './summarizer';
 import { acquireThreadLock } from './thread-lock';
-import { RunUsageAccumulator, usageFromMessageFinishEvent } from './usage-meter';
+import {
+  RunUsageAccumulator,
+  finishReasonFromMessageFinishEvent,
+  usageFromMessageFinishEvent,
+} from './usage-meter';
 import { resolveStoreUser } from './user-context';
 import type { GlobalChatCitation } from '@ff/platform/platform-store';
 
@@ -422,6 +426,8 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
         // 成本计量：message-finish 事件携带该次模型调用的 usage_metadata（v3 协议，见 usage-meter.ts）。
         // 流式需 AGENT_STREAM_USAGE=true 才有 usage；无捕获时保持 token_usage 原状，不估算。
         runUsage.add(usageFromMessageFinishEvent(rawData));
+        // 输出预算：finish_reason='length' = 触达 max_tokens（reasoning 吃掉预算的可见信号）。
+        if (finishReasonFromMessageFinishEvent(rawData) === 'length') runUsage.markBudgetTruncated();
         if (rawEvent?.method === 'tools' && rawData?.event === 'tool-started') {
           if (rawData.tool_call_id && rawData.tool_name) activeToolNames.set(rawData.tool_call_id, rawData.tool_name);
           await createAgentToolCall({

@@ -7,6 +7,12 @@ export type AgentModelConfig = {
   model: string;
   temperature: number;
   streamUsage: boolean;
+  /**
+   * 输出预算（max_tokens）：同时约束 reasoning_content 与回答正文；null = 不设上限。
+   * 推理模型无上限时 reasoning 可失控膨胀；设限后截断情况由 usage-meter 的
+   * budget_truncated_calls 计数（finish_reason === 'length'）在评测中可见。
+   */
+  maxTokens: number | null;
 };
 
 export class AgentConfigError extends Error {
@@ -37,6 +43,16 @@ function readTemperature(env: NodeJS.ProcessEnv): number {
   return value;
 }
 
+function readMaxTokens(env: NodeJS.ProcessEnv): number | null {
+  const raw = env.AGENT_MAX_TOKENS?.trim();
+  if (!raw) return null;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new AgentConfigError('AGENT_MAX_TOKENS 必须是正整数', 'invalid_config');
+  }
+  return value;
+}
+
 export function getAgentModelConfig(env: NodeJS.ProcessEnv = process.env): AgentModelConfig {
   const provider = readRequiredEnv(env, 'AGENT_PROVIDER');
   if (provider !== 'openai-compatible') {
@@ -56,5 +72,6 @@ export function getAgentModelConfig(env: NodeJS.ProcessEnv = process.env): Agent
     // 流式模型调用的 usage_metadata 才随最终 chunk 返回并汇入 token_usage。直连 DeepSeek 支持；
     // 经不支持该参数的 OpenAI-compatible proxy / router 转发时用 AGENT_STREAM_USAGE=false 关闭。
     streamUsage: env.AGENT_STREAM_USAGE === 'true',
+    maxTokens: readMaxTokens(env),
   };
 }

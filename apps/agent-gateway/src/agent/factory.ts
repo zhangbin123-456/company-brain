@@ -19,6 +19,8 @@ export function createAgentChatModel(config: AgentModelConfig = getAgentModelCon
     apiKey: config.apiKey,
     temperature: config.temperature,
     streamUsage: config.streamUsage,
+    // 输出预算：null（未配置）时不传字段，保持提供方默认；设限后 reasoning + 正文共用一个上限。
+    ...(config.maxTokens !== null ? { maxTokens: config.maxTokens } : {}),
     configuration: {
       baseURL: config.baseUrl,
     },
