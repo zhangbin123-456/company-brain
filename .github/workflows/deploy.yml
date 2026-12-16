@@ -1,0 +1,40 @@
+name: Deploy to Tencent Cloud
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Upload project files to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_IP }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "./*"
+          target: ${{ secrets.APP_DIR }}
+          overwrite: true
+          # 保留服务器上的 .env 和 git 目录不覆盖
+          rm: false
+          strip_components: 0
+          # 排除本地无关文件
+          # 注意：scp-action 不支持直接 exclude .env，
+          # 但如果你本地仓库里没有 .env，它不会覆盖服务器上的 .env
+
+      - name: Deploy with Docker Compose
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_IP }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd ${{ secrets.APP_DIR }}
+            docker compose up -d --build --remove-orphans
+            docker image prune -f
