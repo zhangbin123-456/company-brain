@@ -215,15 +215,15 @@ export default function Home() {
                 <div className="sm-files">
                   <div>
                     <i className="d-wait" />
-                    销售周报.md<em>待审核</em>
+                    产品常见问答.md<em>待审核</em>
                   </div>
                   <div>
                     <i className="d-ok" />
-                    产品手册.pdf<em>已通过</em>
+                    销售新人培训手册_v1.0.pdf<em>已通过</em>
                   </div>
                   <div>
                     <i className="d-run" />
-                    客户名单.csv<em>已驳回 · 需脱敏</em>
+                    客户与联系人清单.csv<em>已驳回 · 需脱敏</em>
                   </div>
                 </div>
                 <div className="sm-knobs">
