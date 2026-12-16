@@ -35,6 +35,7 @@ import { createShortTermMemoryMiddleware, type ProvenanceFilterFn } from './shor
 import { createSummarizerMiddleware } from './summarizer';
 import { acquireThreadLock } from './thread-lock';
 import { resolveStoreUser } from './user-context';
+import type { GlobalChatCitation } from '@ff/platform/platform-store';
 
 export type AgentStreamEventName =
   | 'run_started'
@@ -50,6 +51,23 @@ export type AgentStreamEvent = {
   data: Record<string, unknown>;
   id?: string;
 };
+
+// 杠杆 2 回归修复（方案 2）：同一 run 内 agent 可多次调用检索工具（query 改写不同），
+// citationsSink 累积无去重，同一行/chunk 会被多次检索命中后重复落库（实测「P4 一线 650」两条）。
+// 落库/SSE 前按「引擎 + 知识对象 + 正文归一化指纹」去重：只剔除完全相同的条目，
+// 同文档不同行（excerpt 不同）不受影响；knowledgeObjectId 是文档级 id，必须叠加正文指纹，
+// 否则会把同文档多行 chunk 误去重。
+export function dedupeRunCitations(citations: GlobalChatCitation[]): GlobalChatCitation[] {
+  const seen = new Set<string>();
+  const out: GlobalChatCitation[] = [];
+  for (const citation of citations) {
+    const key = `${citation.engine}\u0000${citation.knowledgeObjectId}\u0000${citation.excerpt.replace(/\s+/g, " ").trim()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(citation);
+  }
+  return out;
+}
 
 export type AgentStreamDependencies = {
   /**
@@ -446,9 +464,9 @@ export async function prepareAgentStream(input: PrepareAgentStreamInput): Promis
       // T10 双链路证据：模块 profile 也从工具 sink 取 citations/retrievalAttempts，生成同一形态的
       // contextTrace + trace_id（web relay 对全部 profile 统一要求这两个字段，缺省即拒存）。
       const traceId = `trace_${randomUUID()}`;
-      const runCitations = isGlobalProfile
+      const runCitations = dedupeRunCitations(isGlobalProfile
         ? (globalCitationsSink?.citations ?? [])
-        : (moduleCitationsSink?.citations ?? []);
+        : (moduleCitationsSink?.citations ?? []));
       const retrievalAttempts = isGlobalProfile
         ? (globalRetrievalSink?.retrievalAttempts ?? [])
         : (moduleCitationsSink?.retrievalAttempts ?? []);

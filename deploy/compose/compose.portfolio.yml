@@ -177,6 +177,11 @@ services:
       AGENT_STREAM_USAGE: ${AGENT_STREAM_USAGE:-false}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-qwen/qwen3-embedding-8b}
       EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1024}
+      # 全域问答 rerank：与 web 服务同源变量（.env 提供）。缺省时平台层退化为 LLM 裁判 fallback
+      # （可用但排序质量/确定性下降），补齐后走 qwen3-rerank HTTP 精排。
+      RERANK_BASE_URL: ${RERANK_BASE_URL:-}
+      RERANK_MODEL: ${RERANK_MODEL:-qwen3-rerank}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
       FF_DEPLOY_MODE: production
     depends_on:
       postgres: {condition: service_healthy}
@@ -200,6 +205,10 @@ services:
       RAG_INTERNAL_TOKEN: ${RAG_INTERNAL_TOKEN:?set RAG_INTERNAL_TOKEN}
       TRADITIONAL_RAG_HTTP_URL: http://traditional-rag:8101
       GRAPH_RAG_HTTP_URL: http://graph-rag:8102
+      # 场景问答 rerank：与 web/agent-gateway 同源变量（.env 提供），缺省走 LLM 裁判 fallback。
+      RERANK_BASE_URL: ${RERANK_BASE_URL:-}
+      RERANK_MODEL: ${RERANK_MODEL:-qwen3-rerank}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
       AGENT_GATEWAY_INTERNAL_BASE_URL: http://agent-gateway:3002
       FF_DEPLOY_MODE: production
     depends_on:

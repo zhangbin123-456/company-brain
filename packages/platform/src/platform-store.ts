@@ -5414,13 +5414,62 @@ async function expandGbrainNeighborhood(
 // 由 sourceIds 充当唯一权限边界（等价于旧逐源 moduleReaderForReference 的 owner 模拟，但一次覆盖多源）。
 // 安全闭环（codex 审）：参数收**已授权的 refs**（调用方均传 canAccess/scope 过滤后的 StoredModuleReference[]），
 // 函数内派生 sourceIds —— 杜绝外部传裸 sourceIds 绕过授权。
+// 杠杆 2 回归修复：表格文档（CSV/XLSX）的行数据在杠杆 2（逐行 chunk 化）后同时存在于
+// traditional_chunks（行 chunk）与 traditional_structured_rows（I83 structured 补召回），
+// /traditional/search 与 /traditional/structured/search 双路径会召回同一行内容。
+// 合并时按 documentId + sheet_name + row_index 对齐去重：
+// - 数据行：chunk（metadata.kind=table_row）与 structured 行同键时保留 chunk 文本
+//   （自带前导声明，证据自含文档编号/版本，不丢信息）；
+// - 文档信息表：structured 的「文档信息」行（字段/值 逐行）内容已被同文档 preamble chunk
+//   （kind=table_info）完全覆盖，一并丢弃。
+// chunk 无对齐键（非表格 chunk）或 structured 无对齐键（旧响应）时一律保留，不误伤。
+function dedupeChunkVsStructured(merged: NaiveGlobalHit[]): NaiveGlobalHit[] {
+  const tableRowChunkKeys = new Set<string>();
+  const infoChunkDocIds = new Set<string>();
+  for (const hit of merged) {
+    const meta = hit.chunkMetadata;
+    if (!meta || typeof meta !== "object") continue;
+    const kind = (meta as { kind?: unknown }).kind;
+    const rowIndex = (meta as { row_index?: unknown }).row_index;
+    const sheetName = (meta as { sheet_name?: unknown }).sheet_name;
+    if (kind === "table_row" && typeof rowIndex === "number" && typeof sheetName === "string") {
+      tableRowChunkKeys.add(`${hit.documentId}\u0000${sheetName}\u0000${rowIndex}`);
+    } else if (kind === "table_info") {
+      infoChunkDocIds.add(hit.documentId);
+    }
+  }
+  return merged.filter((hit) => {
+    if (hit.rowIndex === undefined || hit.sheetName === undefined) return true;
+    if (tableRowChunkKeys.has(`${hit.documentId}\u0000${hit.sheetName}\u0000${hit.rowIndex}`)) return false;
+    if (hit.sheetName === "文档信息" && infoChunkDocIds.has(hit.documentId)) return false;
+    return true;
+  });
+}
+
+export type NaiveGlobalHit = {
+  text: string;
+  sourceId: string;
+  documentId: string;
+  /** 杠杆 2 行 chunk 的 metadata（kind=table_row/table_info 等），仅 chunk 路径结果携带，供双路径去重对齐。 */
+  chunkMetadata?: unknown;
+  /** structured 行的对齐键（row_index + table.sheet_name），仅 structured 补召回结果携带。 */
+  rowIndex?: number;
+  sheetName?: string;
+};
+
+// 杠杆 2 回归修复（测试专用出口）：dedupeChunkVsStructured 未导出，无法在测试里直接验证
+// chunk/structured 双路径去重对齐。仅转发调用，不改变函数本身的任何行为。
+export function __dedupeChunkVsStructuredForTest(merged: NaiveGlobalHit[]): NaiveGlobalHit[] {
+  return dedupeChunkVsStructured(merged);
+}
+
 async function searchNaiveGlobal(
   user: StoreUser,
   query: string,
   refs: StoredModuleReference[],
   limit: number,
   minScore?: number
-): Promise<Array<{ text: string; sourceId: string; documentId: string }>> {
+): Promise<NaiveGlobalHit[]> {
   // I95：source 去重——归因侧可能传入未按 sourceId 去重的 refs（同 source 多 document），
   // 这里对检索 source 去重，保证 chunk /search 与 structured 补召回都按每 source 一次查、不重复请求。
   const sourceIds = [...new Set(refs.map((ref) => ref.sourceId))];
@@ -5431,19 +5480,23 @@ async function searchNaiveGlobal(
     user: reader,
     body: { query, limit, source_ids: sourceIds, ...(typeof minScore === "number" && minScore > 0 ? { min_score: minScore } : {}) }
   });
-  const chunkResults = (body.results ?? []).map((result) => ({
+  const chunkResults: NaiveGlobalHit[] = (body.results ?? []).map((result) => ({
     text: result.chunk?.text ?? result.chunk?.chunk_text ?? result.chunk?.snippet ?? "",
     sourceId: String(result.chunk?.source_id ?? result.source?.id ?? ""),
-    documentId: String(result.chunk?.document_id ?? result.document?.id ?? "")
+    documentId: String(result.chunk?.document_id ?? result.document?.id ?? ""),
+    // 行 chunk 的 metadata（kind/row_index/sheet_name）供 dedupeChunkVsStructured 对齐；
+    // 非表格 chunk 也透传 metadata，去重逻辑只消费 table_row/table_info 两种 kind，其余忽略。
+    chunkMetadata: result.chunk?.metadata
   }));
-  // 表格资料（CSV/XLSX）数据在 traditional_structured_rows，chunk /search 查不到（I83 根治）。
+  // 表格资料（CSV/XLSX）在杠杆 2 后已逐行写入 traditional_chunks（chunk /search 可查）；
+  // structured/search 仍作补充（覆盖 I83 路径），两路结果在下游按行对齐去重，防同一行重复证据。
   // structured/search 仅单源 → 按源并行检索，单源失败隔离，表格结果并到 chunk 之后。
   // 修 P43：structured 逐源请求限并发（对齐下方 otherRefs 分批模式）。Naive 解除 fanout 后
   // source_ids 可达全量（evalset 40 源），原 Promise.all 会一次并发发起 N 个重型 structured 请求
   // （每个含词表派生+字面+向量查询），打爆模块线程/DB 且 20s 超时后请求不取消（codex 审 BLOCK）。
   // 分批并发把峰值压到 concurrency，chunk 批量检索（单次 HTTP）不受影响。
   const structuredConcurrency = resolveRetrievalConcurrency();
-  const structuredResults: Array<{ text: string; sourceId: string; documentId: string }> = [];
+  const structuredResults: NaiveGlobalHit[] = [];
   // structured 独立超时预算：超时只丢未完成的 structured 批次，已累积的保留；chunk 主召回始终保底。
   const runStructured = async () => {
     for (let i = 0; i < sourceIds.length; i += structuredConcurrency) {
@@ -5456,24 +5509,26 @@ async function searchNaiveGlobal(
     runStructured(),
     new Promise<void>((resolve) => setTimeout(resolve, NAIVE_STRUCTURED_BUDGET_MS))
   ]);
-  return [...chunkResults, ...structuredResults];
+  return dedupeChunkVsStructured([...chunkResults, ...structuredResults]);
 }
 
 // 表格单源检索 helper（I83 根治）：CSV/XLSX 入库走 traditional_structured_rows，chunk 端点
 // /traditional/search 不覆盖它；此函数调 /traditional/structured/search，把命中行 semantic_text
 // 映射为与 chunk 同构的召回文本。structured/search 仅支持单 source_id；失败隔离兜底空数组，绝不拖垮 chunk 召回。
+// 杠杆 2 回归修复：响应额外映射 row_index + table.sheet_name，供上游 dedupeChunkVsStructured
+// 与行 chunk（traditional_chunks）按 documentId+sheet+row 对齐去重。
 async function searchNaiveStructured(
   reader: StoreUser,
   query: string,
   sourceId: string,
   limit: number
-): Promise<Array<{ text: string; sourceId: string; documentId: string }>> {
+): Promise<Array<{ text: string; sourceId: string; documentId: string; rowIndex?: number; sheetName?: string }>> {
   if (!sourceId) return [];
   // structured/search 失败隔离：.catch 兜底空数组，绝不拖垮已拿到的 chunk 召回。
   // 注：内层超时保护本轮移除——硬编码(8s/20s)会误杀限速网络下的正常查询(I38/P6 教训)；
   // 而跟随外层 perSourceTimeoutMs 又因 chunk→structured 串行致时序层叠、structured 慢时反把 chunk 一起丢(codex 审 BLOCK)。
   // structured 超时的正确设计（chunk/structured 并发保底 / 动态剩余预算 / 对齐 verify 外层）单独立项处理（台账 I90）。
-  return moduleJson<{ results?: Array<{ semantic_text?: string; source_id?: string; document_id?: string }> }>(
+  return moduleJson<{ results?: Array<{ semantic_text?: string; source_id?: string; document_id?: string; row_index?: number; table?: { sheet_name?: string } }> }>(
     "Naive RAG",
     "/traditional/structured/search",
     { method: "POST", user: reader, body: { query, limit, source_id: sourceId } }
@@ -5483,11 +5538,13 @@ async function searchNaiveStructured(
         .map((row) => ({
           text: String(row.semantic_text ?? ""),
           sourceId: String(row.source_id ?? ""),
-          documentId: String(row.document_id ?? "")
+          documentId: String(row.document_id ?? ""),
+          rowIndex: typeof row.row_index === "number" ? row.row_index : undefined,
+          sheetName: typeof row.table?.sheet_name === "string" ? row.table.sheet_name : undefined
         }))
         .filter((row) => row.text !== "" && row.sourceId !== "")
     )
-    .catch(() => [] as Array<{ text: string; sourceId: string; documentId: string }>);
+    .catch(() => [] as Array<{ text: string; sourceId: string; documentId: string; rowIndex?: number; sheetName?: string }>);
 }
 
 // 改造3a：结构化召回片段（携带 slug/sourceId/pageId/title），供邻域扩展（改造3）定位命中页在图谱中的位置。
@@ -8357,8 +8414,13 @@ function shouldUseRealRagModules() {
  * 文件管线（管线页入库）完成登记：把 ready 的管线文件来源登记进 moduleReferences，
  * 让全域问答检索（retrieveRealGlobalCitations）能看到管线页入库的文件。
  *
- * 幂等：按 (engine, sourceId) 匹配既有 ref——同一 source 内多文件共享一条 ref，
- * 重复完成/重试只更新最新 document 与 metadata，不堆叠重复来源。
+ * 幂等：按 (engine, objectId) 匹配既有 ref——每份文档一条 ref，
+ * 重复完成/重试只更新该文档的 source/metadata，不堆叠重复来源。
+ * 为什么是 document 级而非 source 级（原实现按 engine+sourceId）：
+ * retrieveRealGlobalCitations 的 Naive 归因按 documentId 反查 ref（refByDocument），
+ * source 级挂载时同 source 下非挂载文档的 chunk 命中会全部被丢弃（考勤制度 v2.1 等
+ * 34 份文档系统性检索不到的直接根因）；document 级挂载后归因自然匹配、证据文件名正确。
+ * 检索侧仍按 engine::sourceId 去重 source，不会因 refs 变多而重复请求模块。
  * 场景式入库路径（executeIngestQueueJob）有自己独立的登记逻辑，二者互不重叠。
  */
 export async function registerFileModuleReference(input: {
@@ -8376,7 +8438,7 @@ export async function registerFileModuleReference(input: {
     const db = await readDb();
     const refs = db.moduleReferences ?? [];
     const existingIndex = refs.findIndex(
-      (ref) => ref.engine === input.engine && ref.sourceId === input.sourceId
+      (ref) => ref.engine === input.engine && ref.objectId === input.objectId
     );
     const now = new Date().toISOString();
     const reference: StoredModuleReference = {

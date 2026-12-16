@@ -644,7 +644,7 @@ export async function completeFileIngestion(admin: UserContext, fileId: string):
  * graph：purge 图谱文档（adelete_by_doc_id 清实体/关系 + 归档），再删平台行；
  * traditional：purge 模块文档（硬删文档 + cascade 清 chunks/表格），再删平台行。
  * 模块文档已不存在（404）视为已清理，不阻断。删除后可重新上传入库（重灌）。
- * 注意：moduleReferences 登记按 source 幂等复用，删除后保留（重新入库时刷新），
+ * 注意：moduleReferences 登记按 (engine, objectId) 幂等复用，删除后保留（重新入库时刷新），
  * 空 source 对全局问答检索零命中、无副作用。
  */
 export async function deleteFile(admin: UserContext, fileId: string): Promise<{ deleted: true }> {
@@ -696,6 +696,102 @@ function assertCanPreviewFile(user: UserContext, file: FileRecord): void {
     return;
   }
   throw new PlatformError('无权预览该文件', 'forbidden');
+}
+
+/**
+ * 存量修复（运维用）：为 portfolio_files 中全部 ready 文件重建 moduleReferences 登记。
+ *
+ * 背景：registerFileModuleReference 原按 (engine, sourceId) 幂等——同一 source 多份文档
+ * 只保留一条 ref，导致全域问答检索按 documentId 归因时，同 source 下非挂载文档的 chunk
+ * 命中全部被丢弃（考勤制度 v2.1 等 34 份文档系统性检索不到）。幂等键已改为
+ * (engine, objectId)（document 级），本函数为已入库的存量文件逐份补登记，无需重新
+ * 解析/embedding——模块侧文档已 ready，仅重建平台侧引用。
+ *
+ * 幂等可重跑：每份文件按 (engine, objectId) 覆盖更新，重复执行不产生副作用。
+ * 非 ready（awaiting_review/rejected）文件跳过（其 ref 本就应缺失）；
+ * 模块查询失败（如 graph 文档已不存在）仅记录失败，不阻断其他文件。
+ */
+export async function rebuildFileModuleReferences(admin: UserContext): Promise<{
+  total: number;
+  registered: number;
+  skipped: number;
+  failed: Array<{ fileId: string; name: string; reason: string }>;
+}> {
+  if (!admin.isAdmin) {
+    throw new PlatformError('仅管理员可执行存量修复', 'forbidden');
+  }
+  const files = await listFiles(admin);
+  const failed: Array<{ fileId: string; name: string; reason: string }> = [];
+  let registered = 0;
+  let skipped = 0;
+  for (const file of files) {
+    if (file.reviewStatus !== 'ready') {
+      skipped += 1;
+      continue;
+    }
+    try {
+      if (file.pipelineEngine === 'traditional') {
+        if (!file.moduleDocumentId) {
+          skipped += 1;
+          continue;
+        }
+        const targetSourceId = await resolveTargetSourceId(admin, file);
+        await registerFileModuleReference({
+          fileId: file.id,
+          engine: 'Naive RAG',
+          moduleId: 'traditional-rag',
+          sourceId: targetSourceId,
+          sourceName: pipelineSourceName(file),
+          sourceKind: file.visibility === 'company' ? 'public' : 'private',
+          objectId: file.moduleDocumentId,
+          accessControl: fileAccessControl(admin, file),
+          metadata: { originalFileName: file.name, sizeBytes: file.sizeBytes, visibility: file.visibility },
+        });
+        registered += 1;
+      } else if (file.pipelineEngine === 'graph') {
+        if (!file.graphDocumentId) {
+          skipped += 1;
+          continue;
+        }
+        const documentResponse = await moduleCaller('graph-rag', {
+          method: 'GET',
+          path: `/graph/documents/${file.graphDocumentId}`,
+          user: admin,
+        });
+        if (documentResponse.status >= 400) {
+          failed.push({ fileId: file.id, name: file.name, reason: `graph 文档查询失败 HTTP ${documentResponse.status}` });
+          continue;
+        }
+        const graphDocument = (documentResponse.body as any)?.document;
+        const sourceId = graphDocument?.source_id;
+        if (!sourceId || typeof sourceId !== 'string') {
+          failed.push({ fileId: file.id, name: file.name, reason: 'graph 文档缺少 source_id' });
+          continue;
+        }
+        await registerFileModuleReference({
+          fileId: file.id,
+          engine: 'GraphRAG',
+          moduleId: 'graph-rag',
+          sourceId,
+          sourceName: pipelineSourceName(file),
+          sourceKind: file.visibility === 'company' ? 'public' : 'private',
+          objectId: file.graphDocumentId,
+          accessControl: fileAccessControl(admin, file),
+          metadata: { originalFileName: file.name, sizeBytes: file.sizeBytes, visibility: file.visibility },
+        });
+        registered += 1;
+      } else {
+        skipped += 1;
+      }
+    } catch (error) {
+      failed.push({
+        fileId: file.id,
+        name: file.name,
+        reason: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return { total: files.length, registered, skipped, failed };
 }
 
 export type FilePreviewParsed = {
