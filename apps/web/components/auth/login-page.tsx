@@ -70,9 +70,9 @@ export function LoginPage({ nextPath, reason }: { nextPath: string; reason?: str
   const router = useRouter();
   const auth = useAuth();
   const [mode, setMode] = useState<LoginMode>("login");
-  const [username, setUsername] = useState("muyu");
+  const [username, setUsername] = useState("demo_zhang");
   const [displayName, setDisplayName] = useState("木羽");
-  const [password, setPassword] = useState("muyu123456");
+  const [password, setPassword] = useState("demo123456");
   const [error, setError] = useState("");
   const [registrationTeams, setRegistrationTeams] = useState<RegistrationTeam[]>([]);
   const [registrationTeamState, setRegistrationTeamState] =
@@ -82,11 +82,8 @@ export function LoginPage({ nextPath, reason }: { nextPath: string; reason?: str
   const needsAdmin = reason === "admin" || nextPath.startsWith("/admin");
   const busy = auth.state === "loading";
 
-  useEffect(() => {
-    if (auth.state !== "authenticated") return;
-    if (needsAdmin && !auth.user?.is_admin) return;
-    router.replace(nextPath);
-  }, [auth.state, auth.user?.is_admin, needsAdmin, nextPath, router]);
+  // 已登录自动跳转已上移为服务端判定（app/login/page.tsx），
+  // 客户端不再依据 localStorage token 自动跳转，避免双凭证不一致死循环。
 
   useEffect(() => {
     if (mode !== "register") {
@@ -225,7 +222,7 @@ export function LoginPage({ nextPath, reason }: { nextPath: string; reason?: str
             </form>
 
             <div className="auth-demo-row" aria-label="内置账号">
-              <button type="button" onClick={() => fillAccount("muyu", "muyu123456", "木羽")}>成员账号</button>
+              <button type="button" onClick={() => fillAccount("demo_zhang", "demo123456", "张三")}>成员账号</button>
               <button type="button" onClick={() => fillAccount("admin", "admin123456", "管理员")}>管理员账号</button>
             </div>
           </section>

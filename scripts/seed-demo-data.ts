@@ -34,6 +34,7 @@ import {
 import {
   closePlatformPool,
   listFiles,
+  processFile,
   reviewFile,
   uploadFile,
   type FileRecord,
@@ -327,15 +328,20 @@ function moduleError(response: ModuleResult): string | undefined {
   return body && typeof body.message === 'string' ? body.message : `模块 HTTP ${response.status}`;
 }
 
+// 查询模块侧文档状态（与 waitForModuleDocument 共用同一 GET）。
+async function getModuleDocumentStatus(adminCtx: UserContext, documentId: string): Promise<string> {
+  const response = await callModule('traditional-rag', adminCtx, {
+    method: 'GET',
+    path: `/traditional/documents/${documentId}`,
+  });
+  return ((response.body as any)?.document?.status as string | undefined) ?? 'unknown';
+}
+
 // 等待模块文档完成解析进入 awaiting_review（或失败/超时）。
 async function waitForModuleDocument(adminCtx: UserContext, documentId: string): Promise<'awaiting_review' | 'failed' | 'timeout' | 'unknown'> {
   const deadline = Date.now() + PROCESSING_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const response = await callModule('traditional-rag', adminCtx, {
-      method: 'GET',
-      path: `/traditional/documents/${documentId}`,
-    });
-    const status = (response.body as any)?.document?.status as string | undefined;
+    const status = await getModuleDocumentStatus(adminCtx, documentId);
     if (status === 'awaiting_review' || status === 'ready') return 'awaiting_review';
     if (status === 'failed' || status === 'rejected' || status === 'archived') return 'failed';
     await Bun.sleep(POLL_INTERVAL_MS);
@@ -521,6 +527,17 @@ async function seedFiles(admin: IdentityUser, users: Map<string, IdentityUser>):
         const file = new File([bytes], plan.name, { type: plan.mime });
         record = await uploadFile(ctx, file, plan.visibility);
         console.log(`[file] ${account.username}/${plan.name}（${plan.visibility}）已上传，等待解析...`);
+      }
+
+      // 12-10 管线重构后上传为延迟处理（defer_processing=true）：解析必须经管理员管线
+      // 触发 POST /traditional/documents/{id}/process，否则文档永远停在 uploaded、轮询必然超时。
+      const moduleStatus = await getModuleDocumentStatus(adminCtx, record.moduleDocumentId!);
+      if (moduleStatus === 'uploaded') {
+        await processFile(adminCtx, record.id, { engine: 'traditional' });
+        console.log(`[file] ${account.username}/${plan.name} 已触发解析入库`);
+      } else if (moduleStatus === 'failed' || moduleStatus === 'rejected' || moduleStatus === 'archived') {
+        errors.push(`文件 ${plan.name} 模块解析失败：${moduleStatus}（${record.moduleDocumentId}）`);
+        continue;
       }
 
       const status = await waitForModuleDocument(adminCtx, record.moduleDocumentId!);
