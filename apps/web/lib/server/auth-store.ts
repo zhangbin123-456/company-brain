@@ -382,7 +382,7 @@ async function ensureDefaultUsers() {
   const db = await readAuthDb();
   if (db.users.length > 0) return;
   const now = new Date().toISOString();
-  db.users.push(createSeedUser("muyu", "muyu123456", "木羽", false, now, "org_companybrain", ["default-team"]));
+  db.users.push(createSeedUser("demo_zhang", "demo123456", "张三", false, now, "org_companybrain", ["default-team"]));
   db.users.push(createSeedUser("admin", "admin123456", "管理员", true, now, "org_companybrain", ["platform-admin"]));
   await writeAuthDb(db);
 }
