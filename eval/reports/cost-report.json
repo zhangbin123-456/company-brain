@@ -2,6 +2,7 @@
   "generated_at": "2026-12-15",
   "eval_now": "2026-12-14T00:00:00+08:00",
   "计量方法说明": "平台 token_usage 字段为空（agent-gateway 未捕获 deepseek 用量），无法精确按 token 记账。本报告数字来自：①代码阅读（file:line 取证）；②容器日志计数（graph-rag 当前日志窗口=最后一轮 S1 入库 + S2 冒烟）；③S2 冒烟 10 例的实测工具调用/答案长度（retrieval_evidence 含 run 详情合并条目，调用数偏高约 2 倍，已按 SSE 实测修正）。金额换算无官方单价可依，建议用账单校准：S2 前后账单差 ÷ 用例数 ≈ 单例费用（用户实测 0.3–0.6 元/例）。",
+  "计量落地_2026-12-16": "agent_runs.token_usage 开始记录逐 run 真实用量（AGENT_STREAM_USAGE=true + message-finish 事件聚合，含 input/output/reasoning/cache_read/cache_creation/model_calls/budget_truncated_calls；失败 run 也落部分用量）。本报告历史数字维持账单差校准口径不变；此后新回归的成本段改用 usage 汇总，账单差仅做对账验证。裁判两段式（段1 12K 判 1 直过、判 0 才 24K 复核）预计裁判输入减半。报告脚本 scripts/usage-cache-report.ts；机制文档 docs/cost-metering.md。",
   "关键回答": {
     "评测时是否每次都重新 ainsert 语料": "否。入库只在 S1 执行一次（eval/scripts/s1_ingest.py），评测运行（QA / retrieval-only / 裁判）只调用检索与问答接口，不重建图、不重新 ainsert。建图成本是固定成本，不随题量变化；后续 S5 回归复用同一图。"
   },
