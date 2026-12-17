@@ -162,9 +162,9 @@ export const adminIntegrationSettings: AdminIntegrationSettings = {
     { id: "graph-rag", label: "GraphRAG 服务", base_url: "http://127.0.0.1:8102", status: "unknown", service: "graph-rag", required_env: ["RAG_INTERNAL_TOKEN", "GRAPH_RAG_HTTP_URL"], role: "实体关系、风险链路、多跳图谱检索" }
   ],
   databases: [
-    { id: "identity", label: "账号与权限库", env_name: "IDENTITY_DATABASE_URL", configured: true, host: "localhost", port: "5432", database: "ff_identity", username: "muyu" },
-    { id: "traditional-rag", label: "Naive RAG 文档库", env_name: "TRADITIONAL_RAG_DATABASE_URL", configured: true, host: "localhost", port: "5432", database: "ff_traditional_rag", username: "muyu" },
-    { id: "graph-rag", label: "GraphRAG 图谱库", env_name: "GRAPH_RAG_DATABASE_URL", configured: true, host: "localhost", port: "5432", database: "ff_graph_rag", username: "muyu" }
+    { id: "identity", label: "账号与权限库", env_name: "IDENTITY_DATABASE_URL", configured: true, host: "localhost", port: "5432", database: "ff_identity", username: "ff_identity_app" },
+    { id: "traditional-rag", label: "Naive RAG 文档库", env_name: "TRADITIONAL_RAG_DATABASE_URL", configured: true, host: "localhost", port: "5432", database: "ff_traditional_rag", username: "ff_traditional_app" },
+    { id: "graph-rag", label: "GraphRAG 图谱库", env_name: "GRAPH_RAG_DATABASE_URL", configured: true, host: "localhost", port: "5432", database: "ff_graph_rag", username: "ff_graph_app" }
   ],
   runtime_policies: [
     { label: "内部调用令牌", value: "已配置", impact: "统一接口调用知识处理模块时必须携带" },
@@ -196,15 +196,15 @@ export const adminGraphSnapshot = {
 };
 
 export const adminAuditEvents = [
-  { id: "audit-1", actor: "admin@muyu.ai", area: "模板治理", summary: "发布客户 360 简报模板", impact: "前台可创建客户分析场景", time: "2026-06-25 10:30" },
-  { id: "audit-2", actor: "ops@muyu.ai", area: "检索策略", summary: "启用严格证据答复", impact: "高风险问题必须保留引用", time: "2026-06-25 10:10" },
-  { id: "audit-3", actor: "qa@muyu.ai", area: "质量验证", summary: "完成客服策略对比验证", impact: "客服模板继续使用证据优先策略", time: "2026-06-25 09:45" },
-  { id: "audit-4", actor: "risk@muyu.ai", area: "关系图谱", summary: "调整风险关系阈值", impact: "低置信关系进入人工复核", time: "2026-06-25 09:30" },
-  { id: "audit-5", actor: "system@muyu.ai", area: "处理管线", summary: "重试安全问卷处理任务", impact: "问卷答案包重新生成", time: "2026-06-25 09:10" }
+  { id: "audit-1", actor: "admin@companybrain.ai", area: "模板治理", summary: "发布客户 360 简报模板", impact: "前台可创建客户分析场景", time: "2026-06-25 10:30" },
+  { id: "audit-2", actor: "ops@companybrain.ai", area: "检索策略", summary: "启用严格证据答复", impact: "高风险问题必须保留引用", time: "2026-06-25 10:10" },
+  { id: "audit-3", actor: "qa@companybrain.ai", area: "质量验证", summary: "完成客服策略对比验证", impact: "客服模板继续使用证据优先策略", time: "2026-06-25 09:45" },
+  { id: "audit-4", actor: "risk@companybrain.ai", area: "关系图谱", summary: "调整风险关系阈值", impact: "低置信关系进入人工复核", time: "2026-06-25 09:30" },
+  { id: "audit-5", actor: "system@companybrain.ai", area: "处理管线", summary: "重试安全问卷处理任务", impact: "问卷答案包重新生成", time: "2026-06-25 09:10" }
 ];
 
 export const knowledgeBaseInventory = [
-  { name: "木羽个人知识库", module: "Gbrain", status: "正常", volume: "184 页面", owner: "木羽", visibility: "个人", access: "仅本人和管理员可见", policy: "前台映射为知识百科，不会进入团队或公司级召回" },
+  { name: "张三个人知识库", module: "Gbrain", status: "正常", volume: "184 页面", owner: "张三", visibility: "个人", access: "仅本人和管理员可见", policy: "前台映射为知识百科，不会进入团队或公司级召回" },
   { name: "销售团队知识手册", module: "Gbrain", status: "正常", volume: "1,340 页面", owner: "销售运营", visibility: "团队", access: "销售团队成员可见", policy: "跨团队召回需要管理员授权" },
   { name: "客户关系库", module: "GraphRAG", status: "正常", volume: "12,480 对象", owner: "销售运营", visibility: "团队", access: "销售与客户成功可见", policy: "关系边带来源和置信度" },
   { name: "合同与条款库", module: "Naive RAG", status: "观察", volume: "2,160 文档", owner: "法务", visibility: "公司", access: "公司级场景可召回", policy: "必须保留原文引用" },
@@ -255,7 +255,7 @@ export const adminDashboardHealthCards = [
 ];
 
 export const adminDashboardDataOverview = [
-  { scope: "个人", total: 184, unit: "页面", module: "Gbrain", owner: "木羽", health: "正常", policy: "前台映射为知识百科，不会进入团队或公司级召回" },
+  { scope: "个人", total: 184, unit: "页面", module: "Gbrain", owner: "张三", health: "正常", policy: "前台映射为知识百科，不会进入团队或公司级召回" },
   { scope: "团队", total: 14720, unit: "对象", module: "Gbrain / GraphRAG", owner: "销售运营、风控", health: "观察", policy: "跨团队召回需要管理员授权" },
   { scope: "公司", total: 2160, unit: "文档", module: "Naive RAG", owner: "法务", health: "正常", policy: "必须保留原文引用和发布复核记录" }
 ];
@@ -303,7 +303,7 @@ export const adminIntakeRequests = [
   {
     id: "request-custom-001",
     scenarioName: "自建业务场景",
-    requester: "木羽",
+    requester: "张三",
     visibility: "个人",
     submittedAt: "刚刚",
     status: "待管理员确认",

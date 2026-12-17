@@ -125,11 +125,11 @@ export function buildAdminGraphSnapshot(): AdminGraphSnapshot {
 
 export function buildAdminAuditEvents(): AdminAuditEvent[] {
   return [
-    audit("admin@muyu.ai", "模板治理", "发布客户 360 分析模板", "前台可创建客户分析场景"),
-    audit("ops@muyu.ai", "检索策略", "启用严格证据答复", "高风险问题必须保留引用"),
-    audit("qa@muyu.ai", "质量验证", "完成客服策略对比验证", "客服模板继续使用证据优先策略"),
-    audit("risk@muyu.ai", "关系图谱", "调整风险关系阈值", "低置信关系进入人工复核"),
-    audit("system@muyu.ai", "处理管线", "重试安全问卷处理任务", "问卷答案包重新生成")
+    audit("admin@companybrain.ai", "模板治理", "发布客户 360 分析模板", "前台可创建客户分析场景"),
+    audit("ops@companybrain.ai", "检索策略", "启用严格证据答复", "高风险问题必须保留引用"),
+    audit("qa@companybrain.ai", "质量验证", "完成客服策略对比验证", "客服模板继续使用证据优先策略"),
+    audit("risk@companybrain.ai", "关系图谱", "调整风险关系阈值", "低置信关系进入人工复核"),
+    audit("system@companybrain.ai", "处理管线", "重试安全问卷处理任务", "问卷答案包重新生成")
   ];
 }
 

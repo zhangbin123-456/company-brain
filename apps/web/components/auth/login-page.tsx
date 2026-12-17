@@ -71,7 +71,7 @@ export function LoginPage({ nextPath, reason }: { nextPath: string; reason?: str
   const auth = useAuth();
   const [mode, setMode] = useState<LoginMode>("login");
   const [username, setUsername] = useState("demo_zhang");
-  const [displayName, setDisplayName] = useState("木羽");
+  const [displayName, setDisplayName] = useState("张三");
   const [password, setPassword] = useState("demo123456");
   const [error, setError] = useState("");
   const [registrationTeams, setRegistrationTeams] = useState<RegistrationTeam[]>([]);
