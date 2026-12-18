@@ -844,6 +844,11 @@ export async function previewFile(user: UserContext, fileId: string): Promise<Re
 /**
  * 预览 docx/xlsx 等非文本类型的解析内容（chunks 文本；csv/xlsx 为表格行渲染条目）。
  * 与 previewFile 同权限；调用模块 chunks 路由，原始二进制不适用于浏览器直接展示。
+ *
+ * 未解析旁路：csv/xlsx 在 process 前 chunks/tables 均为空（前端会显示"暂无解析内容"）。
+ * 此时 fallback 调模块 /preview-table 端点——已解析返回库数据，未解析则纯内存解析
+ * 原始文件（不写库、不建 job、不改状态），预览可见但解析审核链不动。
+ * fallback 失败（非表格/文件未落盘等）保持原样返回空，不改变既有行为。
  */
 export async function previewFileParsed(user: UserContext, fileId: string): Promise<FilePreviewParsed> {
   const file = await readFileRow(fileId);
@@ -861,7 +866,22 @@ export async function previewFileParsed(user: UserContext, fileId: string): Prom
   if (!Array.isArray(chunks)) {
     throw new PlatformError('模块未返回解析内容', 'module_error');
   }
-  const rawTables = (response.body as any)?.tables;
+  let rawTables = (response.body as any)?.tables;
+  const isTableFile = /\.(csv|xlsx)$/i.test(file.name);
+  if (isTableFile && (!Array.isArray(rawTables) || rawTables.length === 0) && chunks.length === 0) {
+    try {
+      const previewResponse = await moduleCaller('traditional-rag', {
+        method: 'GET',
+        path: `/traditional/documents/${file.moduleDocumentId}/preview-table`,
+        user,
+      });
+      if (previewResponse.status < 400) {
+        rawTables = (previewResponse.body as any)?.tables;
+      }
+    } catch {
+      // 即时预览失败（非表格/文件未落盘等）保持原样返回空，不阻断预览弹层。
+    }
+  }
   return {
     filename: file.name,
     chunks: chunks.map((chunk: any, index: number) => ({

@@ -6,6 +6,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from traditional_rag.core.chunks import keyword_search_chunks, list_document_chunks
+from traditional_rag.core.errors import TraditionalRagError
 from traditional_rag.core.structured import search_structured_rows
 from traditional_rag.core.documents import (
     archive_document,
@@ -21,10 +22,12 @@ from traditional_rag.core.documents import (
     trigger_document_processing,
 )
 from traditional_rag.core.tables import (
+    MAX_RESULT_ROWS,
     build_table_preview,
     build_table_row_chunks,
     list_document_tables,
     list_readable_tables,
+    parse_supported_table_document,
     query_tables,
 )
 from traditional_rag.core.types import UserContext
@@ -182,6 +185,46 @@ async def list_document_chunks_route(document_id: str, user: UserContext = Depen
         if chunks:
             return {"chunks": [to_public_chunk(chunk) for chunk in chunks]}
         return {"chunks": []}
+    except Exception as error:
+        raise_http_error(error)
+
+
+@router.get("/documents/{document_id}/preview-table")
+async def preview_document_table_route(document_id: str, user: UserContext = Depends(require_internal_user)) -> dict:
+    """表格文件预览旁路：未解析（process 前）也能看原始内容，不破坏解析审核链。
+
+    - 已解析（traditional_tables 有数据）→ 复用 build_table_preview 返回库数据（与 chunks 路由一致）。
+    - 未解析 → 读原始落盘文件，用 parse_supported_table_document 做**纯内存**解析：
+      不写 traditional_tables/_rows/chunks、不建 job、不改 document 状态，知识入库 gate 不受影响。
+    - 仅 csv/xlsx；行数每表截断 MAX_RESULT_ROWS。响应带 source 标注数据来源（stored/transient）。
+    权限与 chunks 路由一致（get_readable_document + source 权限）。
+    """
+    try:
+        document = await get_readable_document(user, document_id)
+        if document.file_type not in {"csv", "xlsx"}:
+            raise TraditionalRagError("仅表格文件支持即时预览", "invalid_input")
+        tables = list_readable_tables(user, document.id)
+        if tables:
+            return {"tables": build_table_preview(tables), "source": "stored"}
+        if not document.storage_path:
+            raise TraditionalRagError("文件尚未落盘", "invalid_state")
+        parsed_tables = parse_supported_table_document(document.file_type, document.storage_path.split("/"))
+        preview: list[dict] = []
+        for table_index, table in enumerate(parsed_tables):
+            preview.append(
+                {
+                    "table_id": f"preview-{document.id}-{table_index}",
+                    "sheet_name": table.sheet_name,
+                    "table_index": table_index,
+                    "columns": [column["name"] for column in table.columns],
+                    "row_count": len(table.rows),
+                    "rows": [
+                        {"row_index": row_index, "values": dict(row_values)}
+                        for row_index, row_values in enumerate(table.rows[:MAX_RESULT_ROWS])
+                    ],
+                }
+            )
+        return {"tables": preview, "source": "transient"}
     except Exception as error:
         raise_http_error(error)
 
