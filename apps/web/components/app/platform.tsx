@@ -8,6 +8,7 @@ import { ThemeToggle } from "../theme-provider";
 import { FilePreviewModal } from "./file-preview-modal";
 import { useAuth } from "../../lib/auth-context";
 import { readSseStream, type AgentStreamEvent, filesApi, describeApiError, type FileRecord } from "../../lib/api";
+import { randomId } from "../../lib/random-id";
 import {
   buildScenarioProductSurface,
   type ScenarioProductSurface,
@@ -755,7 +756,7 @@ export function AskPage({ initialQuery, initialSnapshot }: { initialQuery?: stri
   // message_delta 增量拼 content；message_completed 写 citations/contextTrace/traceId（喂来源面板）；
   // error 回滚该流式消息并抛错，交调用方统一走失败态处理。
   async function consumeAgentSseResponse(response: Response, sessionId: string, signal: AbortSignal): Promise<void> {
-    const streamingId = `streaming_${crypto.randomUUID()}`;
+    const streamingId = `streaming_${randomId()}`;
     // codex 审补强：所有回调只在「当前展示的仍是本轮 session」时更新，避免流式期间用户切会话后旧轮回调写进新会话。
     const onThisSession = (prev: GlobalChatSession | null) => prev && prev.id === sessionId;
     setActiveSession((prev) =>
@@ -837,7 +838,7 @@ export function AskPage({ initialQuery, initialSnapshot }: { initialQuery?: stri
 
     // 乐观渲染：发送前立即显示用户消息，清空输入框
     const optimisticUserMsg: GlobalChatMessage = {
-      id: crypto.randomUUID(),
+      id: randomId(),
       role: "user",
       content: q,
       createdAt: new Date().toISOString()
@@ -871,7 +872,7 @@ export function AskPage({ initialQuery, initialSnapshot }: { initialQuery?: stri
         // agent-gateway：建会话 messages 为空（首轮答案由 relay 补），先把 session 骨架 + 乐观 user 落下，
         // 再对 createdSession.id 发首问，走共用 SSE 消费流程。
         setActiveSession({ ...createdSession, messages: [optimisticUserMsg] });
-        const idempotencyKey = crypto.randomUUID();
+        const idempotencyKey = randomId();
         const relaySession = await consumeAgentTurn(createdSession.id, q, idempotencyKey, controller.signal);
         if (relaySession) setActiveSession(relaySession);
       } else {
@@ -902,7 +903,7 @@ export function AskPage({ initialQuery, initialSnapshot }: { initialQuery?: stri
 
     // 乐观渲染：发送前立即追加用户消息，清空输入框
     const optimisticUserMsg: GlobalChatMessage = {
-      id: crypto.randomUUID(),
+      id: randomId(),
       role: "user",
       content: q,
       createdAt: new Date().toISOString()
@@ -921,7 +922,7 @@ export function AskPage({ initialQuery, initialSnapshot }: { initialQuery?: stri
       if (sessionBeforeUpdate.architectureVersion === "agent-gateway") {
         // agent-gateway：据 architectureVersion 预判直接走共用 SSE 消费（省一次 content-type 分支）；
         // consumeAgentTurn 内部仍按响应形态分流 live SSE / JSON 200（reused①②）/ 202（reused③ 重试）。
-        const idempotencyKey = crypto.randomUUID();
+        const idempotencyKey = randomId();
         const relaySession = await consumeAgentTurn(sessionBeforeUpdate.id, q, idempotencyKey, controller.signal);
         if (relaySession) setActiveSession(relaySession);
       } else {
