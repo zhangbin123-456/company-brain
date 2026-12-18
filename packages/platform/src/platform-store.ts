@@ -56,7 +56,7 @@ export type StoredModuleReference = {
   moduleId: StoreModuleId;
   sourceId: string;
   sourceName: string;
-  sourceKind: "private" | "public";
+  sourceKind: "private" | "public" | "team";
   objectKind: "page" | "document" | "job";
   objectId: string;
   documentId?: string;
@@ -8429,7 +8429,7 @@ export async function registerFileModuleReference(input: {
   moduleId: StoreModuleId;
   sourceId: string;
   sourceName: string;
-  sourceKind: "private" | "public";
+  sourceKind: "private" | "public" | "team";
   objectId: string;
   accessControl: StoredAccessControl;
   metadata: Record<string, unknown>;
@@ -8505,7 +8505,8 @@ function moduleHeaders(user: StoreUser, json: boolean) {
     "x-ff-internal-token": token,
     "x-ff-user-id": asciiHeaderValue(user.userId),
     "x-ff-username": asciiHeaderValue(user.userId),
-    "x-ff-is-admin": String(user.role === "admin")
+    "x-ff-is-admin": String(user.role === "admin"),
+    "x-ff-team-ids": user.teamIds?.join(',') ?? ''
   });
   if (json) headers.set("content-type", "application/json");
   return headers;

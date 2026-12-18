@@ -57,9 +57,6 @@ function visibilityLabel(file: FileRecord): string {
 }
 
 function graphAvailability(file: FileRecord): { available: boolean; reason: string } {
-  if (file.visibility === "team") {
-    return { available: false, reason: "GraphRAG 暂不支持团队空间文件" };
-  }
   const lower = file.name.toLowerCase();
   if (!(lower.endsWith(".md") || lower.endsWith(".markdown") || lower.endsWith(".txt")
     || lower.endsWith(".csv") || lower.endsWith(".xlsx"))) {

@@ -280,7 +280,7 @@ export type GraphSearchInput = {
 export type GraphSearchResult = {
   source_id: string;
   source_name: string;
-  source_kind: "private" | "public";
+  source_kind: "private" | "public" | "team";
   workspace: string;
   mode: GraphSearchMode | string;
   context: string;

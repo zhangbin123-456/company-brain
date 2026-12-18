@@ -2,8 +2,10 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import {
   PlatformError,
   listFiles,
+  processFile,
   reviewFile,
   setFileModuleCallerForTesting,
+  setFileModuleRawCallerForTesting,
   uploadFile,
 } from '../src/files';
 import { setPlatformPoolForTesting } from '../src/db';
@@ -54,6 +56,28 @@ function createFakeModuleCaller(overrides: { sources?: FakeSource[] } = {}) {
       const teamId = request.path.split('/').pop();
       return { status: 200, body: { source: { id: `team-${teamId}`, kind: 'team' } }, headers: {} };
     }
+    if (request.method === 'POST' && request.path === '/graph/sources') {
+      const body = request.body ?? {};
+      return {
+        status: 201,
+        body: { source: { id: `gsrc-team-${body.team_id}`, kind: 'team', team_id: body.team_id } },
+        headers: {},
+      };
+    }
+    if (request.path === '/graph/documents/upload') {
+      return {
+        status: 201,
+        body: { document: { id: 'gdoc-1' } },
+        headers: {},
+      };
+    }
+    if (/^\/traditional\/documents\/[^/]+$/.test(request.path) && request.method === 'GET') {
+      return {
+        status: 200,
+        body: { document: { id: request.path.split('/').pop(), status: 'awaiting_review' } },
+        headers: {},
+      };
+    }
     throw new Error(`fake module caller 未预期调用: ${request.path}`);
   };
   return { caller, calls };
@@ -83,6 +107,16 @@ function createFakePlatformPool(seedFiles: StoredFileRow[] = []) {
       return { rows: [{ ...row }], rowCount: 1 };
     }
     if (/UPDATE portfolio_files/i.test(sql)) {
+      if (/SET pipeline_engine/i.test(sql)) {
+        const [engine, paramsJson, graphDocumentId, id] = params;
+        const row = files.get(id as string);
+        if (row) {
+          row.pipeline_engine = engine;
+          row.pipeline_params = paramsJson;
+          row.graph_document_id = graphDocumentId;
+        }
+        return { rows: row ? [{ ...row }] : [], rowCount: row ? 1 : 0 };
+      }
       const [reviewStatus, rejectReason, id] = params;
       const row = files.get(id as string);
       if (row) {
@@ -148,6 +182,7 @@ function buildSeededRow(overrides: Partial<StoredFileRow> = {}): StoredFileRow {
 describe('platform files API', () => {
   afterEach(() => {
     setFileModuleCallerForTesting(undefined as never);
+    setFileModuleRawCallerForTesting(undefined as never);
     setPlatformPoolForTesting(undefined);
   });
 
@@ -256,5 +291,50 @@ describe('platform files API', () => {
     expect(caught).toBeInstanceOf(PlatformError);
     expect((caught as PlatformError).code).toBe('forbidden');
     expect(fakeModule.calls).toHaveLength(0);
+  });
+
+  test('(e) team 档文件 graph 入库：admin 幂等创建图谱 team source 并归位上传', async () => {
+    const fakeModule = createFakeModuleCaller();
+    const fakeDb = createFakePlatformPool([buildSeededRow({})]);
+    setFileModuleCallerForTesting(fakeModule.caller as never);
+    setFileModuleRawCallerForTesting(async () => new Response('hello', { status: 200 }));
+    setPlatformPoolForTesting(fakeDb.pool as never);
+
+    const result = await processFile(adminUser, 'f1', { engine: 'graph' });
+
+    expect(result.engine).toBe('graph');
+    expect(result.documentId).toBe('doc-1');
+    expect(result.refId).toBe('gdoc-1');
+
+    const createSourceCall = fakeModule.calls.find(
+      (c) => c.moduleId === 'graph-rag' && c.request.path === '/graph/sources',
+    );
+    expect(createSourceCall).toBeDefined();
+    expect(createSourceCall!.request.body).toEqual({ name: 'team-sales', kind: 'team', team_id: 'sales' });
+
+    const uploadCall = fakeModule.calls.find(
+      (c) => c.moduleId === 'graph-rag' && c.request.path === '/graph/documents/upload',
+    );
+    expect(uploadCall).toBeDefined();
+    const form = uploadCall!.request.rawBody as FormData;
+    expect(form.get('source_id')).toBe('gsrc-team-sales');
+    expect(form.get('file')).toBeInstanceOf(Blob);
+  });
+
+  test('(f) team 档文件缺 team_id 时 graph 入库：抛 PlatformError(invalid_input)', async () => {
+    const fakeModule = createFakeModuleCaller();
+    const fakeDb = createFakePlatformPool([buildSeededRow({ team_id: null })]);
+    setFileModuleCallerForTesting(fakeModule.caller as never);
+    setPlatformPoolForTesting(fakeDb.pool as never);
+
+    let caught: unknown;
+    try {
+      await processFile(adminUser, 'f1', { engine: 'graph' });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(PlatformError);
+    expect((caught as PlatformError).code).toBe('invalid_input');
   });
 });

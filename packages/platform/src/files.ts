@@ -386,6 +386,13 @@ function pipelineSourceName(file: FileRecord): string {
   return `user/${file.uploadedByUsername}`;
 }
 
+/** 管线文件归位后的模块 source 档位：visibility 三档 → sourceKind。 */
+function pipelineSourceKind(file: FileRecord): 'private' | 'public' | 'team' {
+  if (file.visibility === 'company') return 'public';
+  if (file.visibility === 'team') return 'team';
+  return 'private';
+}
+
 function graphOwnerContext(file: FileRecord): UserContext {
   return {
     userId: file.uploadedByUserId,
@@ -427,6 +434,28 @@ async function resolveGraphPublicSource(admin: UserContext): Promise<string> {
   return publicSource.id;
 }
 
+/**
+ * 图谱团队空间：以 admin 身份调 /graph/sources 创建 team source（模块侧按 team_id 幂等，
+ * 已存在返回既有 source），返回图谱 source id 供上传归位。
+ */
+async function resolveGraphTeamSource(admin: UserContext, file: FileRecord): Promise<string> {
+  if (!file.teamId) {
+    throw new PlatformError('团队文件缺少 team_id，无法归位图谱', 'invalid_input');
+  }
+  const response = await moduleCaller('graph-rag', {
+    method: 'POST',
+    path: '/graph/sources',
+    user: admin,
+    body: { name: `team-${file.teamId}`, kind: 'team', team_id: file.teamId },
+  });
+  assertModuleOk(response);
+  const source = (response.body as any)?.source;
+  if (!source || typeof source.id !== 'string') {
+    throw new PlatformError('GraphRAG 模块未返回 team source', 'module_error');
+  }
+  return source.id;
+}
+
 async function updatePipeline(
   fileId: string,
   engine: 'traditional' | 'graph',
@@ -463,8 +492,9 @@ export type FileProcessResult = {
  * traditional：转发模块 process 接口（参数写入 chunk_config 后模块后台处理），
  * 处理完成后由 completeFileIngestion 归位。
  * graph：从 traditional 模块取原始字节转送 graph 上传（自动调度 LightRAG ingest）；
- * private → 上传者默认私有图谱空间，company → 公共图谱空间，team 档与
- * md/txt/csv/xlsx 之外的文件类型被拒绝（GraphRAG v1 能力边界；csv/xlsx 走结构化直灌）。
+ * private → 上传者默认私有图谱空间，team → 文件定格团队对应的图谱 team source
+ * （不存在时以 admin 身份幂等创建），company → 公共图谱空间；md/txt/csv/xlsx
+ * 之外的文件类型被拒绝（GraphRAG v1 能力边界；csv/xlsx 走结构化直灌）。
  */
 export async function processFile(
   admin: UserContext,
@@ -505,9 +535,6 @@ export async function processFile(
     return { engine: 'traditional', refId: jobId, documentId: file.moduleDocumentId };
   }
 
-  if (file.visibility === 'team') {
-    throw new PlatformError('GraphRAG 暂不支持团队空间文件', 'invalid_input');
-  }
   const lowerName = file.name.toLowerCase();
   if (!(lowerName.endsWith('.md') || lowerName.endsWith('.markdown') || lowerName.endsWith('.txt')
     || lowerName.endsWith('.csv') || lowerName.endsWith('.xlsx'))) {
@@ -515,7 +542,9 @@ export async function processFile(
   }
   const sourceId = file.visibility === 'company'
     ? await resolveGraphPublicSource(admin)
-    : await ensureGraphDefaultSource(graphOwnerContext(file));
+    : file.visibility === 'team'
+      ? await resolveGraphTeamSource(admin, file)
+      : await ensureGraphDefaultSource(graphOwnerContext(file));
 
   const rawResponse = await moduleRawCaller('traditional-rag', {
     method: 'GET',
@@ -592,7 +621,7 @@ export async function completeFileIngestion(admin: UserContext, fileId: string):
       moduleId: 'traditional-rag',
       sourceId: targetSourceId,
       sourceName: pipelineSourceName(file),
-      sourceKind: file.visibility === 'company' ? 'public' : 'private',
+      sourceKind: pipelineSourceKind(file),
       objectId: file.moduleDocumentId as string,
       accessControl: fileAccessControl(admin, file),
       metadata: { originalFileName: file.name, sizeBytes: file.sizeBytes, visibility: file.visibility },
@@ -617,7 +646,7 @@ export async function completeFileIngestion(admin: UserContext, fileId: string):
       moduleId: 'graph-rag',
       sourceId: String(graphDocument.source_id),
       sourceName: pipelineSourceName(file),
-      sourceKind: file.visibility === 'company' ? 'public' : 'private',
+      sourceKind: pipelineSourceKind(file),
       objectId: file.graphDocumentId,
       accessControl: fileAccessControl(admin, file),
       metadata: { originalFileName: file.name, sizeBytes: file.sizeBytes, visibility: file.visibility },
@@ -742,7 +771,7 @@ export async function rebuildFileModuleReferences(admin: UserContext): Promise<{
           moduleId: 'traditional-rag',
           sourceId: targetSourceId,
           sourceName: pipelineSourceName(file),
-          sourceKind: file.visibility === 'company' ? 'public' : 'private',
+          sourceKind: pipelineSourceKind(file),
           objectId: file.moduleDocumentId,
           accessControl: fileAccessControl(admin, file),
           metadata: { originalFileName: file.name, sizeBytes: file.sizeBytes, visibility: file.visibility },
@@ -774,7 +803,7 @@ export async function rebuildFileModuleReferences(admin: UserContext): Promise<{
           moduleId: 'graph-rag',
           sourceId,
           sourceName: pipelineSourceName(file),
-          sourceKind: file.visibility === 'company' ? 'public' : 'private',
+          sourceKind: pipelineSourceKind(file),
           objectId: file.graphDocumentId,
           accessControl: fileAccessControl(admin, file),
           metadata: { originalFileName: file.name, sizeBytes: file.sizeBytes, visibility: file.visibility },

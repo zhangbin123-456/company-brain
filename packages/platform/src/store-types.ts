@@ -114,7 +114,7 @@ export type StoredModuleReference = {
   moduleId: StoreModuleId;
   sourceId: string;
   sourceName: string;
-  sourceKind: "private" | "public";
+  sourceKind: "private" | "public" | "team";
   objectKind: "page" | "document" | "job";
   objectId: string;
   documentId?: string;
