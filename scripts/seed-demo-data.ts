@@ -33,9 +33,9 @@ import {
 } from '@ff/identity';
 import {
   closePlatformPool,
+  completeFileIngestion,
   listFiles,
   processFile,
-  reviewFile,
   uploadFile,
   type FileRecord,
   type Visibility,
@@ -552,12 +552,14 @@ async function seedFiles(admin: IdentityUser, users: Map<string, IdentityUser>):
         continue;
       }
 
-      const approved = await reviewFile(adminCtx, record.id, 'approve');
+      // 走管线页同款入库链路（completeFileIngestion）：登记 module reference + 审核归位一体，
+      // 保证 seed 文件在全局问答检索中可见（reviewFile 直批不登记 ref，会检索不到）。
+      const approved = await completeFileIngestion(adminCtx, record.id);
       if (approved.reviewStatus !== 'ready') {
-        errors.push(`文件 ${plan.name} 审核未生效：${approved.reviewStatus}`);
+        errors.push(`文件 ${plan.name} 入库未生效：${approved.reviewStatus}`);
         continue;
       }
-      console.log(`[file] ${account.username}/${plan.name} 已通过审核（归位 ${plan.visibility}）`);
+      console.log(`[file] ${account.username}/${plan.name} 已入库归位（${plan.visibility}）`);
     }
   }
 }
